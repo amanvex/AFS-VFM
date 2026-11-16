@@ -76,7 +76,7 @@ CLIP_CANDIDATE_LABELS = [
 
 # ── Collect image paths ────────────────────────────────────────────────────
 
-def collect_images(pilot=False):
+def collect_images(pilot: bool = False) -> list[str]:
     """Collect image file paths from both dataset directories."""
     images = []
 
@@ -91,8 +91,8 @@ def collect_images(pilot=False):
         ])
         if pilot:
             count = PILOT_COCO_COUNT if label == "coco" else PILOT_IMAGENET_COUNT
-            random.seed(42)
-            files = random.sample(files, min(count, len(files)))
+            rng = random.Random(42)
+            files = rng.sample(files, min(count, len(files)))
         images.extend(files)
 
     return images
