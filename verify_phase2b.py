@@ -1,8 +1,27 @@
 """Quick verification of Phase 2B signal data."""
+import os
+import sys
 import pandas as pd
 import numpy as np
 
-df = pd.read_csv(r"d:\Research Project\results\phase2b\signals\frame_signals.csv")
+ROOT = os.path.dirname(os.path.abspath(__file__))
+possible_paths = [
+    os.path.join(ROOT, "results", "phase2b", "signals", "frame_signals.csv"),
+    os.path.join(os.path.dirname(ROOT), "results", "phase2b", "signals", "frame_signals.csv"),
+]
+
+csv_path = next((p for p in possible_paths if os.path.exists(p)), None)
+if csv_path is None:
+    print("=" * 60)
+    print("PHASE 2B - SIGNAL DATA VERIFICATION")
+    print("=" * 60)
+    print("\n[SKIP] Phase 2B signals CSV not found. Expected at:")
+    for p in possible_paths:
+        print(f"  - {p}")
+    print("Run Phase 2B signal extraction before running this verification script.")
+    sys.exit(0)
+
+df = pd.read_csv(csv_path)
 
 print("=" * 60)
 print("PHASE 2B - SIGNAL DATA VERIFICATION")
