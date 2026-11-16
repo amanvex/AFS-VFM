@@ -612,27 +612,27 @@ def main(
 
     # Step 1: Merge
     merged = merge_boundaries_and_signals(boundaries, signals, models=active_models)
-    merged.to_csv(os.path.join(OUTPUT_DIR, "merged_signals_boundaries.csv"), index=False)
+    merged.to_csv(os.path.join(OUTPUT_DIR, "merged_signals_boundaries.csv"), index=False, encoding="utf-8")
     print(f"         > Saved merged_signals_boundaries.csv")
 
     # Step 2: Failure-aligned profiles
     aligned = analyze_failure_aligned_signals(merged, models=active_models)
-    aligned.to_csv(os.path.join(OUTPUT_DIR, "failure_aligned_signals.csv"), index=False)
+    aligned.to_csv(os.path.join(OUTPUT_DIR, "failure_aligned_signals.csv"), index=False, encoding="utf-8")
     print(f"         > Saved failure_aligned_signals.csv")
 
     # Step 3: Pre-failure window stats
     prefailure = compute_prefailure_statistics(merged, models=active_models)
-    prefailure.to_csv(os.path.join(OUTPUT_DIR, "prefailure_window_stats.csv"), index=False)
+    prefailure.to_csv(os.path.join(OUTPUT_DIR, "prefailure_window_stats.csv"), index=False, encoding="utf-8")
     print(f"         > Saved prefailure_window_stats.csv")
 
     # Step 4: Survived vs failed comparison
     comparison = compare_survived_vs_failed(merged, models=active_models)
-    comparison.to_csv(os.path.join(OUTPUT_DIR, "survived_vs_failed.csv"), index=False)
+    comparison.to_csv(os.path.join(OUTPUT_DIR, "survived_vs_failed.csv"), index=False, encoding="utf-8")
     print(f"         > Saved survived_vs_failed.csv")
 
     # Step 5: Predictability metrics
     predictability = compute_predictability(merged, prefailure, models=active_models)
-    predictability.to_csv(os.path.join(OUTPUT_DIR, "predictability_metrics.csv"), index=False)
+    predictability.to_csv(os.path.join(OUTPUT_DIR, "predictability_metrics.csv"), index=False, encoding="utf-8")
     print(f"         > Saved predictability_metrics.csv")
 
     # Step 6: Report

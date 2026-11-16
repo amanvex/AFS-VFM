@@ -644,27 +644,27 @@ def main(models: list = None, boundaries_path: str = None, output_dir: str = Non
 
     # Step 1: Robustness rankings
     rankings = compute_robustness_rankings(boundaries, active_models)
-    rankings.to_csv(os.path.join(out_dir, "robustness_rankings.csv"), index=False)
+    rankings.to_csv(os.path.join(out_dir, "robustness_rankings.csv"), index=False, encoding="utf-8")
     print("         > Saved robustness_rankings.csv")
 
     # Step 2: Failure correlation
     correlation = compute_failure_correlation(boundaries, active_models)
-    correlation.to_csv(os.path.join(out_dir, "failure_correlation_matrix.csv"), index=False)
+    correlation.to_csv(os.path.join(out_dir, "failure_correlation_matrix.csv"), index=False, encoding="utf-8")
     print("         > Saved failure_correlation_matrix.csv")
 
     # Step 3: Complementarity
     complementarity = compute_complementarity(boundaries, active_models)
-    complementarity.to_csv(os.path.join(out_dir, "ensemble_complementarity.csv"), index=False)
+    complementarity.to_csv(os.path.join(out_dir, "ensemble_complementarity.csv"), index=False, encoding="utf-8")
     print("         > Saved ensemble_complementarity.csv")
 
     # Step 4: Architecture analysis
     architecture = analyze_architecture_effects(boundaries, predictability, active_models)
-    architecture.to_csv(os.path.join(out_dir, "architecture_comparison.csv"), index=False)
+    architecture.to_csv(os.path.join(out_dir, "architecture_comparison.csv"), index=False, encoding="utf-8")
     print("         > Saved architecture_comparison.csv")
 
     # Step 5: Self-awareness ranking
     awareness = rank_signal_awareness(predictability, svf, active_models)
-    awareness.to_csv(os.path.join(out_dir, "signal_awareness_ranking.csv"), index=False)
+    awareness.to_csv(os.path.join(out_dir, "signal_awareness_ranking.csv"), index=False, encoding="utf-8")
     print("         > Saved signal_awareness_ranking.csv")
 
     # Step 6: Final synthesis

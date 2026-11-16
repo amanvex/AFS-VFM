@@ -505,24 +505,24 @@ def main(csv_path: str = DEFAULT_CSV, models: Optional[Sequence[str]] = None):
 
     # Step 1: Extract failure boundaries
     boundaries = extract_failure_boundaries(df, models=active_models)
-    boundaries.to_csv(os.path.join(OUTPUT_DIR, "failure_boundaries.csv"), index=False)
+    boundaries.to_csv(os.path.join(OUTPUT_DIR, "failure_boundaries.csv"), index=False, encoding="utf-8")
     print(f"         > Saved failure_boundaries.csv ({len(boundaries):,} rows)")
 
     # Step 2: Compute statistics
     statistics = compute_failure_statistics(boundaries, models=active_models)
-    statistics.to_csv(os.path.join(OUTPUT_DIR, "failure_statistics.csv"), index=False)
+    statistics.to_csv(os.path.join(OUTPUT_DIR, "failure_statistics.csv"), index=False, encoding="utf-8")
     print(f"         > Saved failure_statistics.csv ({len(statistics)} rows)")
 
     # Step 3: Statistical tests
     tests = run_statistical_tests(boundaries, models=active_models)
-    tests.to_csv(os.path.join(OUTPUT_DIR, "statistical_tests.csv"), index=False)
+    tests.to_csv(os.path.join(OUTPUT_DIR, "statistical_tests.csv"), index=False, encoding="utf-8")
     print(f"         > Saved statistical_tests.csv ({len(tests)} rows)")
 
     # Step 4: Transition matrices
     transitions = build_transition_matrices(df, models=active_models)
     for model, trans_df in transitions.items():
         path = os.path.join(trans_dir, f"{model}_transitions.csv")
-        trans_df.to_csv(path, index=False)
+        trans_df.to_csv(path, index=False, encoding="utf-8")
         print(f"         > Saved {model}_transitions.csv ({len(trans_df)} rows)")
 
     # Step 5: Generate report
