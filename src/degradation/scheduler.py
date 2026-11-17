@@ -136,6 +136,7 @@ class SeverityScheduler:
         if abs(gamma) < 1e-6:
             return np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
+        gamma = float(np.clip(gamma, -100.0, 100.0))
         t = np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
         curve = (np.exp(gamma * t) - 1.0) / (np.exp(gamma) - 1.0)
         return np.clip(curve, 0.0, 1.0)
