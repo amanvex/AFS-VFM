@@ -89,13 +89,20 @@ class CompoundDegradation:
         """Normalize recipe names, plus-separated strings, or lists into standardized component dicts."""
         if isinstance(spec, str):
             spec_key = spec.lower().strip()
+            if not spec_key:
+                raise ValueError("Compound degradation specification cannot be empty")
             if spec_key in COMPOUND_RECIPES:
                 return copy.deepcopy(COMPOUND_RECIPES[spec_key])
             elif "+" in spec_key:
                 parts = [p.strip() for p in spec_key.split("+") if p.strip()]
+                if not parts:
+                    raise ValueError("Compound degradation specification cannot be empty")
                 return [{"type": p, "weight": 1.0} for p in parts]
             else:
                 return [{"type": spec_key, "weight": 1.0}]
+
+        if not spec:
+            raise ValueError("Component specification sequence cannot be empty")
 
         components: List[Dict[str, Any]] = []
         for item in spec:
