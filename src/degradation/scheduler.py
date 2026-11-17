@@ -219,12 +219,20 @@ class SeverityScheduler:
         t = np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
         if isinstance(base, str):
-            if base == "linear":
+            base_lower = base.lower().strip()
+            if base_lower == "linear":
                 base_curve = t
-            elif base == "constant":
+            elif base_lower == "constant":
                 base_curve = np.full(num_frames, 0.5, dtype=np.float64)
+            elif base_lower == "exponential":
+                base_curve = SeverityScheduler.exponential(num_frames)
+            elif base_lower == "logarithmic":
+                base_curve = SeverityScheduler.logarithmic(num_frames)
             else:
-                base_curve = t
+                raise ValueError(
+                    f"Unsupported base schedule '{base}'. Must be 'linear', 'constant', "
+                    "'exponential', 'logarithmic', or a numeric array."
+                )
         else:
             base_curve = np.asarray(base, dtype=np.float64)
             if len(base_curve) != num_frames:
