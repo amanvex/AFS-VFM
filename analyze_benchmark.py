@@ -84,7 +84,7 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
         if col in df.columns:
             # Handle booleans or string booleans
             failures = (df[col] == True) | (df[col].astype(str).str.lower() == "true")
-            rate = failures.sum() / len(df) * 100
+            rate = (failures.sum() / len(df) * 100) if len(df) > 0 else 0.0
             p(f"  {m.upper():14s}: {rate:5.1f}% overall failure rate ({failures.sum():,} / {len(df):,})")
         else:
             p(f"  {m.upper():14s}: [Column {col} missing in CSV]")
@@ -148,8 +148,11 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
                 pred_col = f"{m}_prediction"
                 if fail_col in scale100.columns and pred_col in scale100.columns:
                     failed = scale100[(scale100[fail_col] == True) | (scale100[fail_col].astype(str).str.lower() == "true")]
-                    top_h = dict(failed[pred_col].value_counts().head(5))
-                    p(f"  {m.upper():12s} top hallucinations: {top_h}")
+                    if failed.empty:
+                        p(f"  {m.upper():12s} top hallucinations: None (0 failures)")
+                    else:
+                        top_h = dict(failed[pred_col].value_counts().head(5))
+                        p(f"  {m.upper():12s} top hallucinations: {top_h}")
             p()
 
     p("=" * 70)
