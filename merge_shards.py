@@ -66,17 +66,29 @@ def merge_and_validate_shards(
 
     print("\nValidating schema consistency...")
     for f in shard_files:
-        df = pd.read_csv(f)
+        if os.path.getsize(f) == 0:
+            print(f"  [WARN] Skipping empty zero-byte shard: {os.path.basename(f)}")
+            continue
+        try:
+            df = pd.read_csv(f)
+        except pd.errors.EmptyDataError:
+            print(f"  [WARN] Skipping unreadable empty shard: {os.path.basename(f)}")
+            continue
+
         if base_columns is None:
             base_columns = list(df.columns)
         else:
             missing_cols = set(base_columns) - set(df.columns)
             extra_cols = set(df.columns) - set(base_columns)
             if missing_cols:
-                print(f"  [ERROR] {os.path.basename(f)} missing columns: {missing_cols}")
+                print(f"  [ERROR] {os.path.basename(f)} missing columns: {missing_cols} - skipping invalid shard")
+                continue
             if extra_cols:
                 print(f"  [WARN] {os.path.basename(f)} has extra columns: {extra_cols}")
         dataframes.append(df)
+
+    if not dataframes:
+        raise ValueError(f"No valid non-empty shards could be loaded from {input_dir}")
 
     merged = pd.concat(dataframes, ignore_index=True)
     initial_rows = len(merged)
