@@ -159,11 +159,15 @@ class FailurePredictor:
                 sig_status = "OK"
 
             # Estimate failure probability using normalized distance from optimal threshold:
-            # delta = max(0, (theta_opt - v) / |theta_opt|)
-            # Maps to linear probability ramp in [0.5, 1.0] when below optimal threshold
+            # Maps to linear probability ramp in [0.5, 1.0] below optimal threshold,
+            # and decays into [0.05, 0.5) when healthy and above optimal threshold.
             if opt_thr != 0:
-                distance_ratio = max(0, (opt_thr - value) / abs(opt_thr))
-                prob = min(1.0, max(0.0, 0.5 + distance_ratio * 0.5))
+                if value >= opt_thr:
+                    distance_ratio = min(1.0, (value - opt_thr) / abs(opt_thr))
+                    prob = max(0.05, 0.5 - distance_ratio * 0.45)
+                else:
+                    distance_ratio = min(1.0, (opt_thr - value) / abs(opt_thr))
+                    prob = min(1.0, 0.5 + distance_ratio * 0.5)
             else:
                 prob = 0.5 if value < 0 else 0.1
 
