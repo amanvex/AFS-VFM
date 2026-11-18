@@ -171,11 +171,20 @@ class TemporalFeatureExtractor:
         Returns:
             DataFrame augmented with CORE_FEATURE_NAMES columns
         """
+        if df.empty:
+            data = df.copy()
+            for col in CORE_FEATURE_NAMES:
+                data[col] = pd.Series(dtype=np.float32)
+            return data
+
         if group_cols is None:
             available_groups = [c for c in ["image", "degradation", "model"] if c in df.columns]
             group_cols = available_groups if available_groups else ["image"]
 
-        data = df.sort_values(by=group_cols + [sort_col]).copy()
+        sort_by = [c for c in group_cols if c in df.columns]
+        if sort_col in df.columns:
+            sort_by.append(sort_col)
+        data = df.sort_values(by=sort_by).copy() if sort_by else df.copy()
 
         # Extract normalized base signals
         if "top1_confidence" in data.columns:
