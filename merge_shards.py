@@ -94,8 +94,8 @@ def merge_and_validate_shards(
     initial_rows = len(merged)
     print(f"\nTotal concatenated rows: {initial_rows:,}")
 
-    # Deduplicate rows based on (image, degradation, frame)
-    key_cols = [c for c in ["image", "degradation", "frame"] if c in merged.columns]
+    # Deduplicate rows based on (dataset, image, degradation, model, frame)
+    key_cols = [c for c in ["dataset", "image", "degradation", "model", "frame"] if c in merged.columns]
     if key_cols:
         merged = merged.drop_duplicates(subset=key_cols, keep="last")
         deduped_rows = len(merged)
