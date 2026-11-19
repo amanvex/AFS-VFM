@@ -46,8 +46,16 @@ def save_image(path: Union[str, Path], image: np.ndarray) -> None:
     dest_dir = os.path.dirname(os.path.abspath(str(path)))
     if dest_dir:
         os.makedirs(dest_dir, exist_ok=True)
-    bgr_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-    if not cv2.imwrite(str(path), bgr_image):
+    if image.ndim == 2:
+        out_image = image
+    elif image.ndim == 3 and image.shape[2] == 4:
+        out_image = cv2.cvtColor(image, cv2.COLOR_RGBA2BGRA)
+    elif image.ndim == 3 and image.shape[2] == 3:
+        out_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+    else:
+        out_image = image
+
+    if not cv2.imwrite(str(path), out_image):
         raise IOError(f"Failed to write image to disk: {path}")
 
 
