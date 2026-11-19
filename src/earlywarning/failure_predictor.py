@@ -57,7 +57,7 @@ class FailurePredictor:
 
     def _get_learned_predictor(self, model_name: str) -> Optional[Any]:
         """Lazy-load learned predictor for the specified model architecture."""
-        model = model_name.lower()
+        model = model_name.lower().strip()
         if model in self._learned_predictors:
             return self._learned_predictors[model]
 
@@ -87,7 +87,7 @@ class FailurePredictor:
                 signal_details: per-signal breakdown
                 recommendation: str
         """
-        model = model_name.lower()
+        model = model_name.lower().strip()
 
         # If learned mode is enabled, evaluate multivariate machine learning classifier
         if self.mode in ("learned", "hybrid"):
@@ -224,7 +224,7 @@ class FailurePredictor:
         Returns per-frame assessments and identifies the first warning frame.
         """
         if self.mode in ("learned", "hybrid"):
-            learned_pred = self._get_learned_predictor(model_name.lower())
+            learned_pred = self._get_learned_predictor(model_name.lower().strip())
             if learned_pred is not None:
                 learned_pred.reset()
 
