@@ -107,7 +107,10 @@ class CompoundDegradation:
         components: List[Dict[str, Any]] = []
         for item in spec:
             if isinstance(item, str):
-                components.append({"type": item.lower().strip(), "weight": 1.0})
+                item_key = item.lower().strip()
+                if not item_key:
+                    raise ValueError("Component item string in sequence cannot be empty")
+                components.append({"type": item_key, "weight": 1.0})
             elif isinstance(item, dict):
                 if "type" not in item or not str(item["type"]).strip():
                     raise ValueError(f"Component dict must contain a non-empty 'type' key: {item}")
