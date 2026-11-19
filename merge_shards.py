@@ -54,11 +54,15 @@ def merge_and_validate_shards(
     if not shard_files:
         raise FileNotFoundError(f"No shard CSV files found in {input_dir}")
 
+    out_dir = os.path.dirname(os.path.abspath(output_path))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+
     print(f"Discovered {len(shard_files)} shard file(s):")
     for f in shard_files:
         print(f"  - {os.path.basename(f)} ({os.path.getsize(f) / (1024*1024):.1f} MB)")
 
-    if expected_shards and len(shard_files) < expected_shards:
+    if expected_shards and len(shard_files) != expected_shards:
         print(f"\n[WARNING] Expected {expected_shards} shards, but found {len(shard_files)}.")
 
     dataframes = []
