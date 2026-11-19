@@ -54,6 +54,7 @@ class TemporalFeatureExtractor:
             conf = float(signals["confidence"])
         else:
             conf = 0.5
+        conf = float(np.clip(conf, 0.0, 1.0))
 
         # Margin / Objectness
         if "logit_margin" in signals and signals["logit_margin"] is not None and not np.isnan(signals["logit_margin"]):
@@ -70,14 +71,14 @@ class TemporalFeatureExtractor:
         if cos_sim is None or np.isnan(cos_sim):
             cos_sim = 1.0
         else:
-            cos_sim = float(cos_sim)
+            cos_sim = float(np.clip(float(cos_sim), -1.0, 1.0))
 
         # L2 distance
         l2 = signals.get("l2_distance", 0.0)
         if l2 is None or np.isnan(l2):
             l2 = 0.0
         else:
-            l2 = float(l2)
+            l2 = max(0.0, float(l2))
 
         return {
             "confidence": conf,
