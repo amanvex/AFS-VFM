@@ -73,6 +73,9 @@ def ensure_dimensions(image: np.ndarray, target_h: int, target_w: int) -> np.nda
     Returns:
         NumPy array of shape (target_h, target_w, 3) with dtype uint8.
     """
+    if target_h <= 0 or target_w <= 0:
+        raise ValueError(f"target_h and target_w must be > 0, got ({target_h}, {target_w})")
+
     if image.ndim == 2:
         image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
     elif image.ndim == 3 and image.shape[2] == 4:
@@ -81,6 +84,9 @@ def ensure_dimensions(image: np.ndarray, target_h: int, target_w: int) -> np.nda
         image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
 
     h, w = image.shape[:2]
+    if h == target_h and w == target_w:
+        return image
+
     canvas = np.zeros((target_h, target_w, 3), dtype=np.uint8)
 
     # Compute centring offsets
