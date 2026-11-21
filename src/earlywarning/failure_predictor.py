@@ -31,7 +31,11 @@ class FailurePredictor:
         mode: str = "heuristic",
         models_dir: Optional[str] = None,
     ) -> None:
-        self.mode = mode.lower()
+        self.mode = mode.lower().strip()
+        if self.mode not in ("heuristic", "learned", "hybrid"):
+            raise ValueError(
+                f"Unknown mode '{mode}'. Expected one of: 'heuristic', 'learned', 'hybrid'"
+            )
         if thresholds_path is None:
             thresholds_path = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "thresholds.json"
