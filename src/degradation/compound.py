@@ -159,6 +159,8 @@ class CompoundDegradation:
             comp_type = comp["type"]
             weight = float(comp.get("weight", 1.0))
             comp_sev = float(np.clip(severity * weight, 0.0, 1.0))
+            if comp_sev <= 0.0:
+                continue
 
             transform_fn = cls._TRANSFORMS.get(comp_type)
             if transform_fn is None:
