@@ -64,7 +64,7 @@ class SignalExtractor:
                 cls_attn_safe = np.clip(cls_attn, 1e-10, None)
                 entropy_per_head = -np.sum(cls_attn_safe * np.log(cls_attn_safe), axis=-1)
                 avg_entropy = float(np.mean(entropy_per_head))
-            except Exception:
+            except (ValueError, RuntimeError, IndexError, TypeError):
                 avg_entropy = 0.0
 
         prediction = top5_labels[0]
