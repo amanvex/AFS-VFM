@@ -505,7 +505,7 @@ def main(csv_path: str = DEFAULT_CSV, models: Optional[Sequence[str]] = None):
 
     # Step 1: Extract failure boundaries
     boundaries = extract_failure_boundaries(df, models=active_models)
-    boundaries.to_csv(os.path.join(OUTPUT_DIR, "failure_boundaries.csv"), index=False)
+    boundaries.to_csv(os.path.join(OUTPUT_DIR, "failure_boundaries.csv"), index=False, encoding="utf-8")
     print(f"         > Saved failure_boundaries.csv ({len(boundaries):,} rows)")
 
     # Step 2: Compute statistics
