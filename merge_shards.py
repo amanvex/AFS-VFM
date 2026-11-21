@@ -15,11 +15,15 @@ import os
 import sys
 import glob
 import argparse
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Set
 import pandas as pd
 
 
-def discover_shard_files(input_dir: str, pattern: Optional[str] = None) -> List[str]:
+def discover_shard_files(
+    input_dir: str,
+    pattern: Optional[str] = None,
+    exclude_files: Optional[Set[str]] = None,
+) -> List[str]:
     """Find all shard and batch CSV files in the input directory."""
     if pattern:
         search_path = os.path.join(input_dir, pattern)
@@ -33,6 +37,8 @@ def discover_shard_files(input_dir: str, pattern: Optional[str] = None) -> List[
 
     # Exclude previously merged files or summaries
     excluded_names = {"full_benchmark.csv", "full_benchmark_10k.csv", "pilot_benchmark.csv"}
+    if exclude_files:
+        excluded_names.update(exclude_files)
     valid_files = [f for f in files if os.path.basename(f) not in excluded_names]
     return sorted(valid_files)
 
@@ -50,7 +56,11 @@ def merge_and_validate_shards(
     print("=" * 72)
     print(f"Scanning directory: {input_dir}")
 
-    shard_files = discover_shard_files(input_dir, pattern)
+    shard_files = discover_shard_files(
+        input_dir,
+        pattern,
+        exclude_files={os.path.basename(output_path)},
+    )
     if not shard_files:
         raise FileNotFoundError(f"No shard CSV files found in {input_dir}")
 
