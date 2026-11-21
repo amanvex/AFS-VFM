@@ -80,7 +80,7 @@ def download_coco(sample_count: int = DEFAULT_COCO_COUNT, out_dir: str = COCO_DI
                             mb = downloaded / (1024 * 1024)
                             print(f"\r  Progress: {mb:.0f} MB ({pct}%)", end="", flush=True)
             print()  # newline after progress
-        except Exception as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             print(f"\n  FAILED to download COCO: {exc}")
             return False
     else:
@@ -96,7 +96,7 @@ def download_coco(sample_count: int = DEFAULT_COCO_COUNT, out_dir: str = COCO_DI
         extracted = os.path.join(DATA_DIR, "val2017")
         if os.path.isdir(extracted):
             os.rename(extracted, extract_dir)
-    except Exception as exc:
+    except (zipfile.BadZipFile, OSError, KeyError) as exc:
         print(f"  FAILED to extract: {exc}")
         return False
 
