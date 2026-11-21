@@ -242,7 +242,7 @@ def train_and_benchmark_all_models(
     # Convert results to DataFrame
     res_df = pd.DataFrame(all_results)
     csv_out = os.path.join(RESULTS_DIR, "early_warning_model_comparison.csv")
-    res_df.to_csv(csv_out, index=False)
+    res_df.to_csv(csv_out, index=False, encoding="utf-8")
     print(f"\n[OK] Model comparison metrics saved to: {csv_out}")
 
     # Generate Figures
