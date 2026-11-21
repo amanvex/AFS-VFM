@@ -612,7 +612,7 @@ def main(
 
     # Step 1: Merge
     merged = merge_boundaries_and_signals(boundaries, signals, models=active_models)
-    merged.to_csv(os.path.join(OUTPUT_DIR, "merged_signals_boundaries.csv"), index=False)
+    merged.to_csv(os.path.join(OUTPUT_DIR, "merged_signals_boundaries.csv"), index=False, encoding="utf-8")
     print(f"         > Saved merged_signals_boundaries.csv")
 
     # Step 2: Failure-aligned profiles
