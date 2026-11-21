@@ -47,7 +47,7 @@ def curate_imagenet(num_images=1000, target_size=(224, 224), out_dir=None):
     # Save ground truth dict as a json file
     labels_path = os.path.join(save_dir, "imagenet_labels.json")
     with open(labels_path, "w", encoding="utf-8") as f:
-        json.dump(ground_truth_map, f, indent=4)
+        json.dump(ground_truth_map, f, indent=4, ensure_ascii=False)
 
     print(f"Success! {num_images} images saved to {save_dir}")
     print(f"Ground truth mapping saved to {labels_path}")
