@@ -134,9 +134,15 @@ def setup_style() -> None:
 # ═══════════════════════════════════════════════════════════════════════
 # FIGURE 1: Robustness Heatmap
 # ═══════════════════════════════════════════════════════════════════════
-def fig1_robustness_heatmap():
+def fig1_robustness_heatmap() -> None:
+    """Generate robustness heatmap across models and degradation types."""
+    stats_path = os.path.join(PHASE2A, "failure_statistics.csv")
+    if not os.path.exists(stats_path):
+        print(f"  [Fig 1] Skipped: {stats_path} not found")
+        return
+
     print("  [Fig 1] Robustness Heatmap ...")
-    df = pd.read_csv(os.path.join(PHASE2A, "failure_statistics.csv"))
+    df = pd.read_csv(stats_path)
     pivot = df.pivot(index="model", columns="degradation", values="survival_rate_pct")
     pivot = pivot.reindex(index=["dinov2", "clip", "detr"], columns=DEG_ORDER)
 
