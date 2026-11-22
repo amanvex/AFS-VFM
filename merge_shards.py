@@ -109,6 +109,9 @@ def merge_and_validate_shards(
     print(f"\nTotal concatenated rows: {initial_rows:,}")
 
     # Deduplicate rows based on (dataset, image, degradation, model, frame)
+    if "frame" in merged.columns:
+        merged["frame"] = pd.to_numeric(merged["frame"], errors="coerce").fillna(0).astype(int)
+
     key_cols = [c for c in ["dataset", "image", "degradation", "model", "frame"] if c in merged.columns]
     if key_cols:
         merged = merged.drop_duplicates(subset=key_cols, keep="last")
