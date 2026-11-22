@@ -137,14 +137,15 @@ def apply_transform_safely(
         return transform_fn(image, severity)
 
     try:
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in ("image", "severity")}
         sig = inspect.signature(transform_fn)
         has_var_keyword = any(
             p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
         )
         if has_var_keyword:
-            return transform_fn(image, severity, **kwargs)
+            return transform_fn(image, severity, **safe_kwargs)
 
-        valid_args = {k: v for k, v in kwargs.items() if k in sig.parameters}
+        valid_args = {k: v for k, v in safe_kwargs.items() if k in sig.parameters}
         if valid_args:
             return transform_fn(image, severity, **valid_args)
         return transform_fn(image, severity)
