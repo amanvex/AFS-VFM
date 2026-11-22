@@ -144,7 +144,13 @@ class FailurePredictor:
         probabilities = []
 
         for signal_name, value in signals_dict.items():
-            if signal_name not in model_thresholds:
+            if signal_name not in model_thresholds or value is None:
+                continue
+            try:
+                value = float(value)
+                if np.isnan(value):
+                    continue
+            except (ValueError, TypeError):
                 continue
 
             thr = model_thresholds[signal_name]
