@@ -116,7 +116,10 @@ class CompoundDegradation:
                     raise ValueError(f"Component dict must contain a non-empty 'type' key: {item}")
                 comp = copy.deepcopy(item)
                 comp["type"] = str(comp["type"]).lower().strip()
-                comp.setdefault("weight", 1.0)
+                try:
+                    comp["weight"] = max(0.0, float(comp.get("weight", 1.0)))
+                except (ValueError, TypeError):
+                    raise ValueError(f"Invalid component weight: {comp.get('weight')}")
                 components.append(comp)
             else:
                 raise ValueError(f"Invalid component specification: {item}")
