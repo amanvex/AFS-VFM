@@ -644,7 +644,7 @@ def main(models: list = None, boundaries_path: str = None, output_dir: str = Non
 
     # Step 1: Robustness rankings
     rankings = compute_robustness_rankings(boundaries, active_models)
-    rankings.to_csv(os.path.join(out_dir, "robustness_rankings.csv"), index=False)
+    rankings.to_csv(os.path.join(out_dir, "robustness_rankings.csv"), index=False, encoding="utf-8")
     print("         > Saved robustness_rankings.csv")
 
     # Step 2: Failure correlation
