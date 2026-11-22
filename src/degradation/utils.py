@@ -25,9 +25,11 @@ def load_image(path: Union[str, Path]) -> np.ndarray:
     Raises:
         FileNotFoundError: If the image cannot be read by OpenCV.
     """
+    if not os.path.exists(str(path)):
+        raise FileNotFoundError(f"Image file does not exist: {path}")
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if image is None:
-        raise FileNotFoundError(f"Could not load image: {path}")
+        raise ValueError(f"Failed to decode image from existing file (corrupted or unsupported): {path}")
     # OpenCV loads as BGR — convert to RGB
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
     return image
