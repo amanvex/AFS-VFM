@@ -180,6 +180,8 @@ class SeverityScheduler:
             return np.clip(np.array([post_shock], dtype=np.float64), 0.0, 1.0)
         if shock_frame is None:
             shock_frame = num_frames // 2
+        else:
+            shock_frame = int(shock_frame)
         if shock_frame < 0 or shock_frame >= num_frames:
             raise ValueError(
                 f"shock_frame ({shock_frame}) must be within [0, {num_frames - 1}]"
