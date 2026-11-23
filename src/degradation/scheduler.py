@@ -235,7 +235,7 @@ class SeverityScheduler:
                     "'exponential', 'logarithmic', or a numeric array."
                 )
         else:
-            base_curve = np.asarray(base, dtype=np.float64)
+            base_curve = np.asarray(base, dtype=np.float64).reshape(-1)
             if len(base_curve) != num_frames:
                 raise ValueError(
                     f"base array length ({len(base_curve)}) does not match num_frames ({num_frames})"
