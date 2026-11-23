@@ -134,9 +134,15 @@ def setup_style() -> None:
 # ═══════════════════════════════════════════════════════════════════════
 # FIGURE 1: Robustness Heatmap
 # ═══════════════════════════════════════════════════════════════════════
-def fig1_robustness_heatmap():
+def fig1_robustness_heatmap() -> None:
+    """Generate robustness heatmap across models and degradation types."""
+    stats_path = os.path.join(PHASE2A, "failure_statistics.csv")
+    if not os.path.exists(stats_path):
+        print(f"  [Fig 1] Skipped: {stats_path} not found")
+        return
+
     print("  [Fig 1] Robustness Heatmap ...")
-    df = pd.read_csv(os.path.join(PHASE2A, "failure_statistics.csv"))
+    df = pd.read_csv(stats_path)
     pivot = df.pivot(index="model", columns="degradation", values="survival_rate_pct")
     pivot = pivot.reindex(index=["dinov2", "clip", "detr"], columns=DEG_ORDER)
 
@@ -166,9 +172,15 @@ def fig1_robustness_heatmap():
 # ═══════════════════════════════════════════════════════════════════════
 # FIGURE 2: Failure Boundary Distributions
 # ═══════════════════════════════════════════════════════════════════════
-def fig2_failure_distributions():
+def fig2_failure_distributions() -> None:
+    """Plot failure boundary distributions across degradation types."""
+    csv_path = os.path.join(PHASE2A, "failure_boundaries.csv")
+    if not os.path.exists(csv_path):
+        print(f"  [Fig 2] Skipped: {csv_path} not found")
+        return
+
     print("  [Fig 2] Failure Boundary Distributions ...")
-    df = pd.read_csv(os.path.join(PHASE2A, "failure_boundaries.csv"))
+    df = pd.read_csv(csv_path)
     failed = df[df["survived"] == False].copy()
 
     fig, axes = plt.subplots(1, 5, figsize=(22, 5), sharey=True)

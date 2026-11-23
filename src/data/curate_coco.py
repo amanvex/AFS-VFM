@@ -24,7 +24,7 @@ def curate_coco(num_images=500, target_size=(224, 224), out_dir=None):
     
     try:
         req = urllib.request.Request(ann_url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             with zipfile.ZipFile(BytesIO(response.read())) as z:
                 with z.open('annotations/instances_val2017.json') as f:
                     coco_data = json.load(f)

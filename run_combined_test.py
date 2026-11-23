@@ -57,7 +57,7 @@ def run_combined_test(image_path: str):
 
     print("\n--- 4. Exporting Final Outcome to CSV ---")
     csv_file = "week2_final_outcome.csv"
-    with open(csv_file, mode='w', newline='') as f:
+    with open(csv_file, mode='w', newline='', encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["frame_index", "prediction", "is_failure"])
         writer.writeheader()
         writer.writerows(results)

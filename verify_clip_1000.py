@@ -42,7 +42,8 @@ from models.clip_imagenet1k import (
 from models.signal_extractor import SignalExtractor
 
 
-def test_1_imagenet_classes():
+def test_1_imagenet_classes() -> None:
+    """Verify ImageNet-1K class labels, clean mapping, and ensemble templates."""
     print("\n[Test 1] ImageNet-1K Canonical Classes & Prompt Templates:")
     assert len(IMAGENET_1K_CLASSES) == 1000, f"Expected 1000 classes, got {len(IMAGENET_1K_CLASSES)}"
     assert IMAGENET_1K_CLASSES[0] == "tench, Tinca tinca", f"Class 0 mismatch: {IMAGENET_1K_CLASSES[0]}"

@@ -25,7 +25,8 @@ from src.earlywarning.failure_predictor import FailurePredictor
 from src.earlywarning.demo import build_simulated_trajectory
 
 
-def test_1_threshold_configuration():
+def test_1_threshold_configuration() -> None:
+    """Verify thresholds.json exists and holds valid thresholds for all models."""
     print("[TEST 1] Verifying thresholds.json configuration for all 5 models...")
     thr_path = os.path.join(ROOT_DIR, "src", "earlywarning", "thresholds.json")
     assert os.path.exists(thr_path), f"Thresholds file missing: {thr_path}"
