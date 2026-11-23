@@ -92,6 +92,8 @@ class FailurePredictor:
                 recommendation: str
         """
         model = model_name.lower().strip()
+        if signals_dict is None:
+            signals_dict = {}
 
         # If learned mode is enabled, evaluate multivariate machine learning classifier
         if self.mode in ("learned", "hybrid"):
