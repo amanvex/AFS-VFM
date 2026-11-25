@@ -217,6 +217,9 @@ class SeverityScheduler:
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
 
+        amplitude = abs(float(amplitude))
+        frequency = max(0.0, float(frequency))
+
         t = np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
         if isinstance(base, str):
