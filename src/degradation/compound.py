@@ -116,6 +116,7 @@ class CompoundDegradation:
                     raise ValueError(f"Component dict must contain a non-empty 'type' key: {item}")
                 comp = copy.deepcopy(item)
                 comp["type"] = str(comp["type"]).lower().strip()
+                comp["params"] = comp.get("params") if isinstance(comp.get("params"), dict) else {}
                 try:
                     comp["weight"] = max(0.0, float(comp.get("weight", 1.0)))
                 except (ValueError, TypeError):
