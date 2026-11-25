@@ -25,6 +25,9 @@ def discover_shard_files(
     exclude_files: Optional[Set[str]] = None,
 ) -> List[str]:
     """Find all shard and batch CSV files in the input directory."""
+    if not os.path.isdir(input_dir):
+        raise FileNotFoundError(f"Shard directory not found: {input_dir}")
+
     if pattern:
         search_path = os.path.join(input_dir, pattern)
         files = glob.glob(search_path)
