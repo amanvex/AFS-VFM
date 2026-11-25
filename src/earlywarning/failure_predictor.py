@@ -199,6 +199,9 @@ class FailurePredictor:
         elif triggering_warning:
             status = "WARNING"
             est_frames = 3
+        elif len(signal_details) == 0:
+            status = "UNKNOWN"
+            est_frames = None
         else:
             status = "OK"
             est_frames = None
@@ -214,6 +217,8 @@ class FailurePredictor:
         elif status == "WARNING":
             rec = (f"WARNING: Failure predicted in ~{est_frames} frames. "
                    f"Signals {all_triggering} are degrading. Monitor closely.")
+        elif status == "UNKNOWN":
+            rec = "No monitored signals matched active model thresholds."
         else:
             rec = "All signals within normal range. Prediction likely reliable."
 
