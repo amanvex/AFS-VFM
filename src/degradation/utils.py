@@ -25,6 +25,8 @@ def load_image(path: Union[str, Path]) -> np.ndarray:
     Raises:
         FileNotFoundError: If the image cannot be read by OpenCV.
     """
+    if path is None or not str(path).strip():
+        raise ValueError("Image path cannot be None or empty")
     if not os.path.exists(str(path)):
         raise FileNotFoundError(f"Image file does not exist: {path}")
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
