@@ -34,8 +34,8 @@ class TemporalFeatureExtractor:
     """
 
     def __init__(self, window_size: int = 3) -> None:
-        self.window_size = window_size
-        self.history: deque = deque(maxlen=max(window_size, 3))
+        self.window_size = max(1, int(window_size))
+        self.history: deque = deque(maxlen=max(self.window_size, 3))
         self.feature_names = list(CORE_FEATURE_NAMES)
 
     def reset(self) -> None:
