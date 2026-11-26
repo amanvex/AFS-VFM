@@ -130,6 +130,8 @@ class SeverityScheduler:
         As gamma -> 0, curve approaches linear.
         For gamma > 0 (e.g. 3.0), curve stays mild initially and accelerates rapidly.
         """
+        if num_frames < 1:
+            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
         if abs(gamma) < 1e-6:
