@@ -10,7 +10,8 @@ import argparse
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-def curate_coco(num_images=500, target_size=(224, 224), out_dir=None):
+def curate_coco(num_images: int = 500, target_size: tuple[int, int] = (224, 224), out_dir: str | None = None) -> None:
+    """Download COCO val2017 annotations and sample benchmark images."""
     if out_dir is None:
         save_dir = os.path.join(BASE_DIR, "data", "coco_val")
     else:
