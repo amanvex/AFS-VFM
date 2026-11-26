@@ -153,6 +153,8 @@ class CompoundDegradation:
         np.ndarray
             Compounded RGB uint8 image.
         """
+        if image is None:
+            raise ValueError("Input image cannot be None")
         if severity <= 0.0:
             return image.copy()
 
