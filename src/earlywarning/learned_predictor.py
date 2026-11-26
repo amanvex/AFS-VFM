@@ -68,6 +68,9 @@ class LearnedFailurePredictor:
         """
         Compute failure probability for a 1D feature vector.
         """
+        if feature_vector is None or len(feature_vector) == 0:
+            return 0.0
+
         if self.classifier is None:
             # Fallback heuristic if no trained model loaded
             conf = float(feature_vector[0])
