@@ -26,7 +26,8 @@ def merge_csvs(
     input_dir: str = None,
     output_path: str = None,
     dedup: bool = False,
-):
+) -> None:
+    """Merge multiple benchmark shard CSV files into a single consolidated CSV."""
     results_dir = input_dir or DEFAULT_RESULTS_DIR
     out_file = output_path or DEFAULT_OUTPUT
 
