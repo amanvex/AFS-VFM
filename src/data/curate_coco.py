@@ -100,7 +100,7 @@ def curate_coco(num_images: int = 500, target_size: tuple[int, int] = (224, 224)
         
     labels_path = os.path.join(save_dir, "coco_labels.json")
     with open(labels_path, "w", encoding="utf-8") as f:
-        json.dump(ground_truth_map, f, indent=4)
+        json.dump(ground_truth_map, f, indent=4, ensure_ascii=False)
     
     print(f"Success! COCO dataset saved to {save_dir}")
     print(f"Ground truth mapping saved to {labels_path}")
