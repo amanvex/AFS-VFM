@@ -585,7 +585,8 @@ def main(
     boundaries_csv: str = BOUNDARIES_CSV,
     signals_csv: str = SIGNALS_CSV,
     models: Optional[Sequence[str]] = None,
-):
+) -> None:
+    """Run Phase 2C anticipatory signal detection and export predictability metrics."""
     print("=" * 70)
     print("  AFS-VFM Phase 2C - Anticipatory Signal Detection")
     print("=" * 70)
