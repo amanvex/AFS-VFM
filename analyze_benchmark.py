@@ -29,7 +29,8 @@ def discover_models(df: pd.DataFrame, specified_models: list = None) -> list:
     return sorted(found) if found else ["dinov2", "clip", "detr"]
 
 
-def analyze_benchmark(input_path: str = None, save_report: str = None, models: list = None):
+def analyze_benchmark(input_path: str = None, save_report: str = None, models: list = None) -> None:
+    """Analyze benchmark inference CSV and print/save summary statistics."""
     # Resolve input path
     if input_path is None:
         if os.path.exists(DEFAULT_INPUT):
