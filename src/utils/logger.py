@@ -41,7 +41,9 @@ def get_logger(
     logging.Logger
         Configured logger instance.
     """
-    logger = logging.getLogger(name)
+    if not name or not str(name).strip():
+        name = "AFS-VFM"
+    logger = logging.getLogger(str(name).strip())
     logger.setLevel(level)
 
     # Avoid adding duplicate handlers if logger was already created
