@@ -34,7 +34,7 @@ def build_simulated_trajectory(model: str, n_frames: int = 20) -> tuple[list[dic
             df = pd.read_csv(csv_path)
             if "model" in df.columns:
                 mdata = df[df["model"] == model].sort_values("relative_frame")
-        except Exception:
+        except (FileNotFoundError, OSError, pd.errors.EmptyDataError, KeyError, ValueError):
             mdata = pd.DataFrame()
 
     failure_frame = int(n_frames * 0.65)  # e.g., frame 13 of 20
