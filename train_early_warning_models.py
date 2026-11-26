@@ -292,11 +292,13 @@ def _generate_comparison_figures(roc_data: Dict[str, Any], res_df: pd.DataFrame)
         ax.legend(loc="lower right", fontsize=9)
         ax.grid(True, linestyle=":", alpha=0.6)
 
-    plt.tight_layout()
-    roc_fig_path = os.path.join(FIGURES_DIR, "early_warning_roc_curves.png")
-    plt.savefig(roc_fig_path, dpi=300)
-    plt.close()
-    print(f"[OK] ROC curve figure saved to: {roc_fig_path}")
+    try:
+        plt.tight_layout()
+        roc_fig_path = os.path.join(FIGURES_DIR, "early_warning_roc_curves.png")
+        plt.savefig(roc_fig_path, dpi=300)
+        print(f"[OK] ROC curve figure saved to: {roc_fig_path}")
+    finally:
+        plt.close(fig)
 
     # 2. Warning Lead Time Comparison Bar Plot
     fig, ax = plt.subplots(figsize=(10, 5))
