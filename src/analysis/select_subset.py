@@ -142,7 +142,8 @@ def select_strategic_subset(
     return subset
 
 
-def main():
+def main() -> None:
+    """CLI entrypoint for Phase 2B strategic image subset selection."""
     parser = argparse.ArgumentParser(description="AFS-VFM Phase 2B - Strategic Image Subset Selection")
     parser.add_argument("--boundaries", default=BOUNDARIES_CSV, help="Path to failure_boundaries.csv")
     parser.add_argument("--subset_size", type=int, default=SUBSET_SIZE, help="Total number of images to select")
