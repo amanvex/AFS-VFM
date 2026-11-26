@@ -172,7 +172,7 @@ def run_demo(models: list[str] | None = None, n_frames: int = 20) -> None:
     print(f"{'=' * 70}")
 
 
-def _plot_timeline(model, result, actual_failure, trajectory):
+def _plot_timeline(model: str, result: dict, actual_failure: int, trajectory: list[dict]) -> None:
     """Generate a timeline visualization showing warnings before failure."""
     plt.rcParams.update({
         "figure.facecolor": "#0d1117",
