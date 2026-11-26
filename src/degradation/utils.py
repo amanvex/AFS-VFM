@@ -47,6 +47,10 @@ def save_image(path: Union[str, Path], image: np.ndarray) -> None:
     Raises:
         IOError: If OpenCV fails to write the image to disk.
     """
+    if image is None:
+        raise ValueError("Image array cannot be None")
+    if path is None or not str(path).strip():
+        raise ValueError("Image destination path cannot be None or empty")
     dest_dir = os.path.dirname(os.path.abspath(str(path)))
     if dest_dir:
         os.makedirs(dest_dir, exist_ok=True)
