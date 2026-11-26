@@ -25,7 +25,7 @@ PHASE2C = os.path.join(ROOT, "results", "phase2c")
 FIG_DIR = os.path.join(ROOT, "results", "figures")
 
 
-def build_simulated_trajectory(model: str, n_frames: int = 20):
+def build_simulated_trajectory(model: str, n_frames: int = 20) -> tuple[list[dict[str, float]], int]:
     """Build a realistic trajectory from Phase 2C failure-aligned signals or synthetic fallback."""
     csv_path = os.path.join(PHASE2C, "failure_aligned_signals.csv")
     mdata = pd.DataFrame()
