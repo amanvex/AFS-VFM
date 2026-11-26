@@ -114,6 +114,8 @@ class SeverityScheduler:
     @staticmethod
     def linear(num_frames: int) -> np.ndarray:
         """Linear ramp from 0.0 to 1.0."""
+        if num_frames < 1:
+            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
         return np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
