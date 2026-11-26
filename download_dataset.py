@@ -204,7 +204,8 @@ def download_imagenet(sample_count: int = DEFAULT_IMAGENET_COUNT, out_dir: str =
 
 # ── Main ────────────────────────────────────────────────────────────────────
 
-def main():
+def main() -> None:
+    """CLI entrypoint for downloading and sampling benchmark evaluation datasets."""
     parser = argparse.ArgumentParser(description="AFS-VFM Dataset Downloader (Scalable Curation)")
     parser.add_argument("--coco_count", type=int, default=DEFAULT_COCO_COUNT, help="Number of COCO images to download (default: 5000)")
     parser.add_argument("--imagenet_count", type=int, default=DEFAULT_IMAGENET_COUNT, help="Number of ImageNet images to stream (default: 5000)")
