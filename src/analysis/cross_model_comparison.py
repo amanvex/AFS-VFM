@@ -612,7 +612,8 @@ def generate_synthesis(
 # Main
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def main(models: list = None, boundaries_path: str = None, output_dir: str = None):
+def main(models: list = None, boundaries_path: str = None, output_dir: str = None) -> None:
+    """Run Phase 2D cross-model comparative analysis and export rankings."""
     boundaries_csv = boundaries_path or BOUNDARIES_CSV
     out_dir = output_dir or OUTPUT_DIR
 
