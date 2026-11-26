@@ -101,7 +101,7 @@ def build_simulated_trajectory(model: str, n_frames: int = 20) -> tuple[list[dic
     return trajectory, failure_frame
 
 
-def run_demo(models=None, n_frames=20):
+def run_demo(models: list[str] | None = None, n_frames: int = 20) -> None:
     """Run the early warning demo across specified models."""
     if models is None:
         models = ["dinov2", "clip"]
