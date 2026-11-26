@@ -188,70 +188,72 @@ def _plot_timeline(model: str, result: dict, actual_failure: int, trajectory: li
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(14, 8), sharex=True,
                                     gridspec_kw={"height_ratios": [3, 1]})
-    fig.suptitle(f"Early Warning Timeline - {model.upper()}",
-                 fontsize=16, fontweight="bold", y=0.95)
+    try:
+        fig.suptitle(f"Early Warning Timeline - {model.upper()}",
+                     fontsize=16, fontweight="bold", y=0.95)
 
-    frames = [r["frame"] for r in result["trajectory"]]
+        frames = [r["frame"] for r in result["trajectory"]]
 
-    # Signal styling
-    signal_colors = {
-        "top1_confidence": "#3498db",
-        "logit_margin": "#2ecc71",
-        "cosine_sim": "#9b59b6",
-        "top_detection_confidence": "#e67e22"
-    }
-    all_signals = set()
-    for t in trajectory:
-        all_signals.update(t.keys())
+        # Signal styling
+        signal_colors = {
+            "top1_confidence": "#3498db",
+            "logit_margin": "#2ecc71",
+            "cosine_sim": "#9b59b6",
+            "top_detection_confidence": "#e67e22"
+        }
+        all_signals = set()
+        for t in trajectory:
+            all_signals.update(t.keys())
 
-    for sig in sorted(all_signals):
-        vals = [t.get(sig, np.nan) for t in trajectory]
-        if not all(np.isnan(v) for v in vals):
-            color = signal_colors.get(sig, "#8b949e")
-            ax1.plot(frames[:len(vals)], vals, color=color, linewidth=2,
-                     marker="o", markersize=4, label=sig, zorder=3)
+        for sig in sorted(all_signals):
+            vals = [t.get(sig, np.nan) for t in trajectory]
+            if not all(np.isnan(v) for v in vals):
+                color = signal_colors.get(sig, "#8b949e")
+                ax1.plot(frames[:len(vals)], vals, color=color, linewidth=2,
+                         marker="o", markersize=4, label=sig, zorder=3)
 
-    # Mark failure point
-    ax1.axvline(x=actual_failure, color="#f85149", linestyle="--", linewidth=2,
-                alpha=0.8, label="Actual Failure")
+        # Mark failure point
+        ax1.axvline(x=actual_failure, color="#f85149", linestyle="--", linewidth=2,
+                    alpha=0.8, label="Actual Failure")
 
-    # Shade warning/critical regions
-    for r in result["trajectory"]:
-        if r["status"] == "WARNING":
-            ax1.axvspan(r["frame"] - 0.5, r["frame"] + 0.5,
-                       color="#f0ad4e", alpha=0.15, zorder=1)
-        elif r["status"] == "CRITICAL":
-            ax1.axvspan(r["frame"] - 0.5, r["frame"] + 0.5,
-                       color="#f85149", alpha=0.15, zorder=1)
+        # Shade warning/critical regions
+        for r in result["trajectory"]:
+            if r["status"] == "WARNING":
+                ax1.axvspan(r["frame"] - 0.5, r["frame"] + 0.5,
+                           color="#f0ad4e", alpha=0.15, zorder=1)
+            elif r["status"] == "CRITICAL":
+                ax1.axvspan(r["frame"] - 0.5, r["frame"] + 0.5,
+                           color="#f85149", alpha=0.15, zorder=1)
 
-    ax1.set_ylabel("Signal Value", fontsize=12)
-    ax1.legend(fontsize=9, loc="lower left", ncol=2)
-    ax1.grid(alpha=0.3)
+        ax1.set_ylabel("Signal Value", fontsize=12)
+        ax1.legend(fontsize=9, loc="lower left", ncol=2)
+        ax1.grid(alpha=0.3)
 
-    # Bottom: status bar
-    status_colors = {"OK": "#2ecc71", "WARNING": "#f0ad4e", "CRITICAL": "#f85149"}
-    for r in result["trajectory"]:
-        color = status_colors.get(r["status"], "#8b949e")
-        ax2.barh(0, 1, left=r["frame"] - 0.5, color=color, height=0.6, edgecolor="none")
+        # Bottom: status bar
+        status_colors = {"OK": "#2ecc71", "WARNING": "#f0ad4e", "CRITICAL": "#f85149"}
+        for r in result["trajectory"]:
+            color = status_colors.get(r["status"], "#8b949e")
+            ax2.barh(0, 1, left=r["frame"] - 0.5, color=color, height=0.6, edgecolor="none")
 
-    ax2.axvline(x=actual_failure, color="#f85149", linestyle="--", linewidth=2, alpha=0.8)
-    ax2.set_xlabel("Frame", fontsize=12)
-    ax2.set_yticks([0])
-    ax2.set_yticklabels(["Status"])
-    ax2.set_xlim(0.5, len(frames) + 0.5)
+        ax2.axvline(x=actual_failure, color="#f85149", linestyle="--", linewidth=2, alpha=0.8)
+        ax2.set_xlabel("Frame", fontsize=12)
+        ax2.set_yticks([0])
+        ax2.set_yticklabels(["Status"])
+        ax2.set_xlim(0.5, len(frames) + 0.5)
 
-    # Add legend for status
-    from matplotlib.patches import Patch
-    legend_elements = [Patch(facecolor="#2ecc71", label="OK"),
-                       Patch(facecolor="#f0ad4e", label="WARNING"),
-                       Patch(facecolor="#f85149", label="CRITICAL")]
-    ax2.legend(handles=legend_elements, loc="upper right", fontsize=9, ncol=3)
+        # Add legend for status
+        from matplotlib.patches import Patch
+        legend_elements = [Patch(facecolor="#2ecc71", label="OK"),
+                           Patch(facecolor="#f0ad4e", label="WARNING"),
+                           Patch(facecolor="#f85149", label="CRITICAL")]
+        ax2.legend(handles=legend_elements, loc="upper right", fontsize=9, ncol=3)
 
-    fig.tight_layout()
-    os.makedirs(FIG_DIR, exist_ok=True)
-    fig.savefig(os.path.join(FIG_DIR, f"demo_earlywarning_{model}.png"),
-                bbox_inches="tight", pad_inches=0.3)
-    plt.close(fig)
+        fig.tight_layout()
+        os.makedirs(FIG_DIR, exist_ok=True)
+        fig.savefig(os.path.join(FIG_DIR, f"demo_earlywarning_{model}.png"),
+                    bbox_inches="tight", pad_inches=0.3)
+    finally:
+        plt.close(fig)
 
 
 if __name__ == "__main__":
