@@ -302,21 +302,23 @@ def _generate_comparison_figures(roc_data: Dict[str, Any], res_df: pd.DataFrame)
 
     # 2. Warning Lead Time Comparison Bar Plot
     fig, ax = plt.subplots(figsize=(10, 5))
-    pivot_lead = res_df.pivot(index="model", columns="classifier", values="lead_time_frames")
-    pivot_lead.plot(kind="bar", ax=ax, width=0.8, colormap="tab10")
+    try:
+        pivot_lead = res_df.pivot(index="model", columns="classifier", values="lead_time_frames")
+        pivot_lead.plot(kind="bar", ax=ax, width=0.8, colormap="tab10")
 
-    ax.set_title("Warning Lead Time Comparison (Frames in Advance of Failure)", fontsize=13, fontweight="bold")
-    ax.set_xlabel("Model Architecture", fontsize=11)
-    ax.set_ylabel("Mean Lead Time (Frames)", fontsize=11)
-    ax.set_xticklabels([m.upper() for m in pivot_lead.index], rotation=0)
-    ax.legend(title="Predictor", bbox_to_anchor=(1.02, 1), loc="upper left")
-    ax.grid(True, axis="y", linestyle=":", alpha=0.6)
+        ax.set_title("Warning Lead Time Comparison (Frames in Advance of Failure)", fontsize=13, fontweight="bold")
+        ax.set_xlabel("Model Architecture", fontsize=11)
+        ax.set_ylabel("Mean Lead Time (Frames)", fontsize=11)
+        ax.set_xticklabels([m.upper() for m in pivot_lead.index], rotation=0)
+        ax.legend(title="Predictor", bbox_to_anchor=(1.02, 1), loc="upper left")
+        ax.grid(True, axis="y", linestyle=":", alpha=0.6)
 
-    plt.tight_layout()
-    lead_fig_path = os.path.join(FIGURES_DIR, "early_warning_lead_time_comparison.png")
-    plt.savefig(lead_fig_path, dpi=300)
-    plt.close()
-    print(f"[OK] Lead time comparison figure saved to: {lead_fig_path}")
+        plt.tight_layout()
+        lead_fig_path = os.path.join(FIGURES_DIR, "early_warning_lead_time_comparison.png")
+        plt.savefig(lead_fig_path, dpi=300)
+        print(f"[OK] Lead time comparison figure saved to: {lead_fig_path}")
+    finally:
+        plt.close(fig)
 
 
 if __name__ == "__main__":
