@@ -27,7 +27,7 @@ MODEL_SIGNALS = {
 }
 
 
-def _optimal_threshold(values, labels, n_candidates=200):
+def _optimal_threshold(values: np.ndarray, labels: np.ndarray, n_candidates: int = 200) -> tuple[float, float]:
     """Find threshold that maximises F1 for 'signal < threshold => failure'."""
     if values.size == 0 or np.all(np.isnan(values)):
         return 0.0, 0.0
