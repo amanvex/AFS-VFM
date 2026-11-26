@@ -144,6 +144,8 @@ class VisionModelLoader:
         model_name : str
             One of: 'dinov2', 'dinov2_base', 'dinov2_large', 'clip', 'siglip', 'detr'.
         """
+        if not model_name or not isinstance(model_name, str) or not model_name.strip():
+            raise ValueError(f"model_name must be a non-empty string, got {model_name!r}")
         key = model_name.strip().lower().replace("-", "_")
         if key in ("dinov2", "dinov2_base"):
             return self.load_dinov2()
