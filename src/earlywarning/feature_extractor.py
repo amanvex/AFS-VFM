@@ -45,6 +45,8 @@ class TemporalFeatureExtractor:
     @staticmethod
     def _extract_base_signals(signals: Dict[str, Any], model_type: str = "classification") -> Dict[str, float]:
         """Normalize signal keys across classification (DINOv2/CLIP) and detection (DETR)."""
+        if signals is None:
+            signals = {}
         # Confidence
         if "top1_confidence" in signals and signals["top1_confidence"] is not None:
             conf = float(signals["top1_confidence"])
