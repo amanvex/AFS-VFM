@@ -479,7 +479,8 @@ def generate_report(
 # Main
 # ═════════════════════════════════════════════════════════════════════════════
 
-def main(csv_path: str = DEFAULT_CSV, models: Optional[Sequence[str]] = None):
+def main(csv_path: str = DEFAULT_CSV, models: Optional[Sequence[str]] = None) -> None:
+    """Run Phase 2A failure boundary analysis and export statistics."""
     print("=" * 70)
     print("  AFS-VFM Phase 2A - Failure Boundary Analysis")
     print("=" * 70)
