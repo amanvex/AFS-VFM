@@ -105,7 +105,7 @@ def learn_thresholds() -> dict[str, dict]:
     # Save
     out_path = os.path.join(OUT_DIR, "thresholds.json")
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(thresholds, f, indent=2)
+        json.dump(thresholds, f, indent=2, ensure_ascii=False)
     print(f"  Thresholds saved to: {out_path}")
     return thresholds
 
