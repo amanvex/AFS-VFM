@@ -43,7 +43,7 @@ def _optimal_threshold(values: np.ndarray, labels: np.ndarray, n_candidates: int
     return best_thr, best_f1
 
 
-def learn_thresholds():
+def learn_thresholds() -> dict[str, dict]:
     """Main entry: learn thresholds from merged_signals_boundaries.csv."""
     merged_path = os.path.join(PHASE2C, "merged_signals_boundaries.csv")
 
