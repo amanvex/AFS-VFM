@@ -5,7 +5,8 @@ import argparse
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def curate_imagenet(num_images=1000, target_size=(224, 224), out_dir=None):
+def curate_imagenet(num_images: int = 1000, target_size: tuple[int, int] = (224, 224), out_dir: str | None = None) -> None:
+    """Download and curate ImageNet-1k validation split images and class labels."""
     from datasets import load_dataset
 
     if out_dir is None:
