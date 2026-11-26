@@ -54,6 +54,10 @@ def merge_and_validate_shards(
     expected_frames_per_image: int = 100,  # 5 degradations * 20 frames
 ) -> pd.DataFrame:
     """Validate and combine shard files into a single master benchmark file."""
+    if not output_path or not str(output_path).strip():
+        raise ValueError("output_path cannot be None or empty")
+    output_path = str(output_path).strip()
+
     print("=" * 72)
     print("  AFS-VFM Shard Merger & Data Integrity Verification Tool")
     print("=" * 72)
