@@ -222,6 +222,8 @@ class SeverityScheduler:
         base : str or sequence of floats
             Base progression: 'linear', 'constant', or custom array.
         """
+        if num_frames < 1:
+            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
 
