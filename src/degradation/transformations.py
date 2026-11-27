@@ -174,8 +174,11 @@ def lighting(image: np.ndarray, severity: float) -> np.ndarray:
     
     At severity 0, normal brightness. At severity 1, extremely dark.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
         
     # Decrease brightness (beta: 0 to -150)
     # Decrease contrast slightly (alpha: 1.0 to 0.5)
