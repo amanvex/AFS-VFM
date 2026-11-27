@@ -145,6 +145,9 @@ class LearnedFailurePredictor:
 
     def save(self, filepath: str) -> None:
         """Serialize trained model bundle."""
+        if not filepath or not str(filepath).strip():
+            raise ValueError("filepath cannot be None or empty")
+        filepath = str(filepath).strip()
         os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
         payload = {
             "classifier": self.classifier,
