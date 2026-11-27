@@ -174,6 +174,8 @@ class TemporalFeatureExtractor:
         Returns:
             DataFrame augmented with CORE_FEATURE_NAMES columns
         """
+        if df is None:
+            raise ValueError("Input DataFrame cannot be None")
         if df.empty:
             data = df.copy()
             for col in CORE_FEATURE_NAMES:
