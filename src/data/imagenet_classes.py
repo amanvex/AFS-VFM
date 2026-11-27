@@ -1071,7 +1071,9 @@ IMAGENET_PROMPT_TEMPLATES = [
 
 def get_clean_label(label: str) -> str:
     """Extract primary clean name before comma."""
-    return label.split(",")[0].strip()
+    if not label:
+        return ""
+    return str(label).split(",")[0].strip()
 
 def get_imagenet_classes(clean: bool = False) -> list:
     """Return the 1,000 ImageNet class labels."""
