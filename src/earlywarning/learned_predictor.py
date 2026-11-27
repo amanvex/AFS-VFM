@@ -162,6 +162,9 @@ class LearnedFailurePredictor:
     @classmethod
     def load(cls, filepath: str) -> "LearnedFailurePredictor":
         """Load serialized predictor bundle."""
+        if not filepath or not str(filepath).strip():
+            raise ValueError("filepath cannot be None or empty")
+        filepath = str(filepath).strip()
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Serialized predictor bundle not found: {filepath}")
         payload = joblib.load(filepath)
