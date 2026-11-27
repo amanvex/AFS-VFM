@@ -240,6 +240,9 @@ class FailurePredictor:
         Assess a full trajectory (list of signal dicts across frames).
         Returns per-frame assessments and identifies the first warning frame.
         """
+        if signal_history is None:
+            signal_history = []
+
         if self.mode in ("learned", "hybrid"):
             learned_pred = self._get_learned_predictor(model_name.lower().strip())
             if learned_pred is not None:
