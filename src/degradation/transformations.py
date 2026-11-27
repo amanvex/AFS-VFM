@@ -268,8 +268,11 @@ def gaussian_noise(image: np.ndarray, severity: float) -> np.ndarray:
     Returns:
         Noisy RGB uint8 image of the same shape.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
     seed = int(severity * 10000) + 77
     rs = np.random.RandomState(seed)
     sigma = severity * 60.0
