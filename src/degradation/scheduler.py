@@ -182,6 +182,8 @@ class SeverityScheduler:
         post_shock : float
             Severity at and after shock frame (default 0.85).
         """
+        if num_frames < 1:
+            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
         if num_frames == 1:
             return np.clip(np.array([post_shock], dtype=np.float64), 0.0, 1.0)
         if shock_frame is None:
