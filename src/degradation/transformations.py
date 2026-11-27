@@ -326,8 +326,11 @@ def contrast(image: np.ndarray, severity: float) -> np.ndarray:
     Returns:
         Low-contrast RGB uint8 image of the same shape.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
     mean_val = float(np.mean(image))
     factor = max(0.05, 1.0 - (severity * 0.90))
     out = mean_val + factor * (image.astype(np.float32) - mean_val)
