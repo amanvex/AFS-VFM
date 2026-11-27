@@ -144,6 +144,8 @@ def apply_transform_safely(
     np.ndarray
         Transformed image array.
     """
+    if not callable(transform_fn):
+        raise TypeError(f"transform_fn must be callable, got {type(transform_fn)}")
     if not kwargs:
         return transform_fn(image, severity)
 
