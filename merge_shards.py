@@ -57,6 +57,7 @@ def merge_and_validate_shards(
     if not output_path or not str(output_path).strip():
         raise ValueError("output_path cannot be None or empty")
     output_path = str(output_path).strip()
+    expected_frames_per_image = max(1, int(expected_frames_per_image))
 
     print("=" * 72)
     print("  AFS-VFM Shard Merger & Data Integrity Verification Tool")
