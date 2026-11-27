@@ -226,8 +226,11 @@ def scale(image: np.ndarray, severity: float) -> np.ndarray:
 def viewpoint(image: np.ndarray, severity: float) -> np.ndarray:
     """Apply an extreme perspective warp (shearing the image back).
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
         
     h, w = image.shape[:2]
     
