@@ -54,8 +54,8 @@ class VisionModelLoader:
     """
 
     def __init__(self, device: Optional[Union[str, torch.device]] = None) -> None:
-        if device is not None:
-            self.device = torch.device(device)
+        if device is not None and str(device).strip():
+            self.device = torch.device(str(device).strip())
         else:
             self.device = get_device()
         print(f"[ModelLoader] Using device: {self.device}")
