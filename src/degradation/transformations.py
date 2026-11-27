@@ -295,8 +295,11 @@ def fog_haze(image: np.ndarray, severity: float) -> np.ndarray:
     Returns:
         Hazy/foggy RGB uint8 image of the same shape.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
     h, w = image.shape[:2]
     # Atmospheric light vector (soft bright white/gray veil)
     atmospheric_light = 240.0
