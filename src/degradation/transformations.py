@@ -198,8 +198,11 @@ def scale(image: np.ndarray, severity: float) -> np.ndarray:
     
     At severity 0, original resolution. At severity 1, heavily pixelated.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     if severity <= 0.0:
         return image.copy()
+    severity = min(1.0, float(severity))
         
     h, w = image.shape[:2]
     
