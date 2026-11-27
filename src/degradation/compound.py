@@ -101,6 +101,8 @@ class CompoundDegradation:
             else:
                 return [{"type": spec_key, "weight": 1.0}]
 
+        if not isinstance(spec, (str, list, tuple, Sequence)):
+            raise TypeError(f"Invalid component specification type: {type(spec)}")
         if not spec:
             raise ValueError("Component specification sequence cannot be empty")
 
