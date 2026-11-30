@@ -175,3 +175,4 @@ if __name__ == "__main__":
         pattern=args.pattern,
         expected_shards=args.expected_shards,
     )
+    sys.exit(0)
