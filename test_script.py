@@ -45,46 +45,46 @@ def run_tests() -> bool:
     """Run all smoke tests.  Returns True if every test passes."""
     create_test_image()
     all_passed = True
-
-    for deg_type in DEGRADATION_TYPES:
-        try:
-            frames = generate_degradation_sequence(TEST_IMAGE_PATH, deg_type)
-            expected_shape = (NUM_FRAMES, IMG_H, IMG_W, 3)
-
-            shape_ok = frames.shape == expected_shape
-            dtype_ok = frames.dtype == np.uint8
-
-            if shape_ok and dtype_ok:
-                print(f"  [PASS]  {deg_type:<12}  shape={frames.shape}  dtype={frames.dtype}")
-            else:
-                print(
-                    f"  [FAIL]  {deg_type:<12}  "
-                    f"shape={frames.shape} (expected {expected_shape})  "
-                    f"dtype={frames.dtype} (expected uint8)"
-                )
-                all_passed = False
-        except Exception as exc:
-            print(f"  [FAIL]  {deg_type:<12}  ERROR: {exc}")
-            all_passed = False
-
-    # --- Pipeline class direct usage test ---
-    print("\n  --- DegradationPipeline direct usage ---")
     try:
-        from degradation.utils import load_image
+        for deg_type in DEGRADATION_TYPES:
+            try:
+                frames = generate_degradation_sequence(TEST_IMAGE_PATH, deg_type)
+                expected_shape = (NUM_FRAMES, IMG_H, IMG_W, 3)
 
-        img = load_image(TEST_IMAGE_PATH)
-        pipeline = DegradationPipeline(num_frames=NUM_FRAMES)
-        seq = pipeline.generate_sequence(img, "blur")
-        assert seq.shape == (NUM_FRAMES, IMG_H, IMG_W, 3)
-        assert seq.dtype == np.uint8
-        print(f"  [PASS]  DegradationPipeline.generate_sequence  shape={seq.shape}")
-    except Exception as exc:
-        print(f"  [FAIL]  DegradationPipeline.generate_sequence  ERROR: {exc}")
-        all_passed = False
+                shape_ok = frames.shape == expected_shape
+                dtype_ok = frames.dtype == np.uint8
 
-    # Cleanup
-    if os.path.exists(TEST_IMAGE_PATH):
-        os.remove(TEST_IMAGE_PATH)
+                if shape_ok and dtype_ok:
+                    print(f"  [PASS]  {deg_type:<12}  shape={frames.shape}  dtype={frames.dtype}")
+                else:
+                    print(
+                        f"  [FAIL]  {deg_type:<12}  "
+                        f"shape={frames.shape} (expected {expected_shape})  "
+                        f"dtype={frames.dtype} (expected uint8)"
+                    )
+                    all_passed = False
+            except Exception as exc:
+                print(f"  [FAIL]  {deg_type:<12}  ERROR: {exc}")
+                all_passed = False
+
+        # --- Pipeline class direct usage test ---
+        print("\n  --- DegradationPipeline direct usage ---")
+        try:
+            from degradation.utils import load_image
+
+            img = load_image(TEST_IMAGE_PATH)
+            pipeline = DegradationPipeline(num_frames=NUM_FRAMES)
+            seq = pipeline.generate_sequence(img, "blur")
+            assert seq.shape == (NUM_FRAMES, IMG_H, IMG_W, 3)
+            assert seq.dtype == np.uint8
+            print(f"  [PASS]  DegradationPipeline.generate_sequence  shape={seq.shape}")
+        except Exception as exc:
+            print(f"  [FAIL]  DegradationPipeline.generate_sequence  ERROR: {exc}")
+            all_passed = False
+    finally:
+        # Cleanup
+        if os.path.exists(TEST_IMAGE_PATH):
+            os.remove(TEST_IMAGE_PATH)
 
     return all_passed
 
