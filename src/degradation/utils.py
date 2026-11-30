@@ -146,6 +146,10 @@ def apply_transform_safely(
     """
     if not callable(transform_fn):
         raise TypeError(f"transform_fn must be callable, got {type(transform_fn)}")
+    try:
+        severity = float(np.clip(float(severity), 0.0, 1.0))
+    except (ValueError, TypeError):
+        severity = 0.0
     if not kwargs:
         return transform_fn(image, severity)
 
