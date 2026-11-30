@@ -159,6 +159,7 @@ class CompoundDegradation:
             raise ValueError("Input image cannot be None")
         if severity <= 0.0:
             return image.copy()
+        severity = min(1.0, float(severity))
 
         parsed_components = cls.parse_components(components)
         current = image.copy()
