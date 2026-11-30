@@ -119,6 +119,8 @@ def merge_and_validate_shards(
     # Deduplicate rows based on (dataset, image, degradation, model, frame)
     if "frame" in merged.columns:
         merged["frame"] = pd.to_numeric(merged["frame"], errors="coerce").fillna(0).astype(int)
+    if "severity_pct" in merged.columns:
+        merged["severity_pct"] = pd.to_numeric(merged["severity_pct"], errors="coerce").fillna(0).astype(int)
 
     key_cols = [c for c in ["dataset", "image", "degradation", "model", "frame"] if c in merged.columns]
     if key_cols:
