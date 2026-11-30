@@ -3,7 +3,9 @@ Canonical ImageNet-1K class labels and prompt templates for AFS-VFM.
 Index 0-999 aligns 1:1 with DINOv2 (facebook/dinov2-base-imagenet1k-1-layer).
 """
 
-IMAGENET_1K_CLASSES = [
+from typing import List, Optional
+
+IMAGENET_1K_CLASSES: List[str] = [
     "tench, Tinca tinca",
     "goldfish, Carassius auratus",
     "great white shark, white shark, man-eater, man-eating shark, Carcharodon carcharias",
@@ -1075,8 +1077,15 @@ def get_clean_label(label: str) -> str:
         return ""
     return str(label).split(",")[0].strip()
 
-def get_imagenet_classes(clean: bool = False) -> list:
+def get_imagenet_classes(clean: bool = False) -> List[str]:
     """Return the 1,000 ImageNet class labels."""
     if clean:
         return [get_clean_label(l) for l in IMAGENET_1K_CLASSES]
     return list(IMAGENET_1K_CLASSES)
+
+def get_class_by_id(class_id: int, clean: bool = False) -> str:
+    """Retrieve ImageNet-1K class label by integer ID [0-999] with boundary validation."""
+    if not isinstance(class_id, (int, float)) or int(class_id) < 0 or int(class_id) >= len(IMAGENET_1K_CLASSES):
+        raise IndexError(f"class_id must be within [0, {len(IMAGENET_1K_CLASSES) - 1}], got {class_id}")
+    label = IMAGENET_1K_CLASSES[int(class_id)]
+    return get_clean_label(label) if clean else label

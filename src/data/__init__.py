@@ -20,7 +20,7 @@ def __getattr__(name: str) -> Any:
     elif name == "curate_coco":
         from .curate_coco import curate_coco
         return curate_coco
-    elif name in ("IMAGENET_1K_CLASSES", "IMAGENET_PROMPT_TEMPLATES", "get_imagenet_classes", "get_clean_label"):
+    elif name in ("IMAGENET_1K_CLASSES", "IMAGENET_PROMPT_TEMPLATES", "get_imagenet_classes", "get_clean_label", "get_class_by_id"):
         from . import imagenet_classes
         return getattr(imagenet_classes, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -32,4 +32,5 @@ __all__ = [
     "IMAGENET_PROMPT_TEMPLATES",
     "get_imagenet_classes",
     "get_clean_label",
+    "get_class_by_id",
 ]
