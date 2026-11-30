@@ -56,6 +56,8 @@ class TemporalFeatureExtractor:
             conf = float(signals["confidence"])
         else:
             conf = 0.5
+        if np.isnan(conf) or np.isinf(conf):
+            conf = 0.5
         conf = float(np.clip(conf, 0.0, 1.0))
 
         # Margin / Objectness
