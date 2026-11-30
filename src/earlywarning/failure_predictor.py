@@ -161,7 +161,7 @@ class FailurePredictor:
                 continue
             try:
                 value = float(value)
-                if np.isnan(value):
+                if np.isnan(value) or np.isinf(value):
                     continue
             except (ValueError, TypeError):
                 continue
