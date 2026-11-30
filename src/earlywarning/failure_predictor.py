@@ -60,7 +60,18 @@ class FailurePredictor:
                 predictor.reset()
 
     def _get_learned_predictor(self, model_name: str) -> Optional[Any]:
-        """Lazy-load learned predictor for the specified model architecture."""
+        """Lazy-load learned predictor for the specified model architecture.
+
+        Parameters
+        ----------
+        model_name : str
+            Canonical architecture identifier (e.g. 'dinov2', 'clip', 'detr').
+
+        Returns
+        -------
+        Optional[LearnedFailurePredictor]
+            Loaded predictor instance if model bundle exists on disk, else None.
+        """
         model = model_name.lower().strip()
         if model in self._learned_predictors:
             return self._learned_predictors[model]
