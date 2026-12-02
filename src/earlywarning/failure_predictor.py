@@ -12,6 +12,7 @@ Usage:
 
 import os, json
 from typing import Dict, Optional, List, Any, Union
+import numpy as np
 
 
 class FailurePredictor:
