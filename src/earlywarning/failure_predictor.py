@@ -254,8 +254,9 @@ class FailurePredictor:
         if signal_history is None:
             signal_history = []
 
+        normalized_model = str(model_name or "").lower().strip()
         if self.mode in ("learned", "hybrid"):
-            learned_pred = self._get_learned_predictor(model_name.lower().strip())
+            learned_pred = self._get_learned_predictor(normalized_model)
             if learned_pred is not None:
                 learned_pred.reset()
 
