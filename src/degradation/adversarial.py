@@ -142,6 +142,7 @@ class AdversarialAttacker:
         """
         if severity <= 0.0:
             return np.asarray(image) if isinstance(image, np.ndarray) else np.array(image)
+        severity = min(1.0, float(severity))
 
         eps = float(severity * max_eps)
         x_orig, orig_shape = self._image_to_tensor(image)
