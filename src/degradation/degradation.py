@@ -77,7 +77,9 @@ class DegradationPipeline:
         schedule_params: Optional[dict] = None,
         transform_params: Optional[dict] = None,
     ) -> None:
-        self.num_frames = num_frames
+        if int(num_frames) < 1:
+            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        self.num_frames = int(num_frames)
         self.schedule = schedule
         self.schedule_params = schedule_params or {}
         self.transform_params = transform_params or {}
