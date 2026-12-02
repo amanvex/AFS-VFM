@@ -106,6 +106,8 @@ class AdversarialAttacker:
 
     def _image_to_tensor(self, image: Union[np.ndarray, Image.Image]) -> Tuple[torch.Tensor, Tuple[int, int]]:
         """Convert input PIL or NumPy RGB image to (1, 3, H, W) float tensor in [0.0, 1.0]."""
+        if image is None:
+            raise ValueError("Input image cannot be None")
         if isinstance(image, Image.Image):
             arr = np.array(image.convert("RGB"))
         else:
