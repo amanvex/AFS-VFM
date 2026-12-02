@@ -53,7 +53,7 @@ class LearnedFailurePredictor:
         crit_threshold: float = 0.70,
     ) -> None:
         self.classifier = classifier
-        self.feature_names = feature_names or list(CORE_FEATURE_NAMES)
+        self.feature_names = list(feature_names) if feature_names else list(CORE_FEATURE_NAMES)
         self.model_name = model_name
         self.classifier_type = classifier_type
         self.warn_threshold = warn_threshold
