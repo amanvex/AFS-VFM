@@ -63,6 +63,11 @@ def discover_models(boundaries: pd.DataFrame, specified_models: list = None) -> 
 def compute_robustness_rankings(boundaries: pd.DataFrame, models: list = None) -> pd.DataFrame:
     """Rank models by robustness for each degradation type."""
     print("\n  [Step 1] Computing robustness rankings ...")
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame(columns=[
+            "degradation", "model", "survival_rate", "mean_failure_frame",
+            "median_failure_frame", "fragility_score", "rank",
+        ])
 
     active_models = models or discover_models(boundaries)
     degradations = [d for d in DEGRADATION_TYPES if d in boundaries["degradation"].unique()]
