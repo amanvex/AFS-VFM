@@ -75,6 +75,11 @@ def extract_failure_boundaries(
         image, dataset, degradation, model, first_failure_frame,
         first_failure_severity_pct, survived
     """
+    if df is None or df.empty:
+        return pd.DataFrame(columns=[
+            "image", "dataset", "degradation", "model",
+            "first_failure_frame", "first_failure_severity_pct", "survived",
+        ])
     active_models = discover_models(df, models)
     print(f"\n  [Step 1] Extracting first-failure frames for {len(active_models)} models: {active_models} ...")
     records = []
