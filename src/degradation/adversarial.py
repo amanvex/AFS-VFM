@@ -191,6 +191,8 @@ class AdversarialAttacker:
         """
         if severity <= 0.0:
             return np.asarray(image) if isinstance(image, np.ndarray) else np.array(image)
+        severity = min(1.0, float(severity))
+        steps = max(1, int(steps))
 
         eps = float(severity * max_eps)
         step_alpha = alpha if alpha is not None else (eps / max(1, steps // 2))
