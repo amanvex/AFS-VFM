@@ -333,6 +333,8 @@ class SignalExtractor:
         **kwargs :
             Additional parameters (e.g. candidate_labels for CLIP / SigLIP).
         """
+        if not model_name or not isinstance(model_name, str) or not model_name.strip():
+            raise ValueError(f"model_name must be a non-empty string, got {model_name!r}")
         key = model_name.strip().lower().replace("-", "_")
         if "dinov2" in key:
             return self.extract_dinov2(model, processor, frame_pil)
