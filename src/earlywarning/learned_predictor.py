@@ -315,16 +315,17 @@ def evaluate_cross_validated_models(
             probs = pipeline.predict_proba(X_te)[:, 1]
             preds = (probs >= 0.5).astype(int)
 
-            aurocs.append(float(roc_auc_score(y_te, probs)))
-            auprcs.append(float(average_precision_score(y_te, probs)))
+            if len(np.unique(y_te)) > 1:
+                aurocs.append(float(roc_auc_score(y_te, probs)))
+                auprcs.append(float(average_precision_score(y_te, probs)))
             f1s.append(float(f1_score(y_te, preds, zero_division=0)))
             briers.append(float(brier_score_loss(y_te, probs)))
 
         metrics_summary[ctype] = {
-            "auroc_mean": round(float(np.mean(aurocs)), 4),
-            "auroc_std": round(float(np.std(aurocs)), 4),
-            "auprc_mean": round(float(np.mean(auprcs)), 4),
-            "auprc_std": round(float(np.std(auprcs)), 4),
+            "auroc_mean": round(float(np.mean(aurocs)), 4) if aurocs else 0.0,
+            "auroc_std": round(float(np.std(aurocs)), 4) if aurocs else 0.0,
+            "auprc_mean": round(float(np.mean(auprcs)), 4) if auprcs else 0.0,
+            "auprc_std": round(float(np.std(auprcs)), 4) if auprcs else 0.0,
             "f1_mean": round(float(np.mean(f1s)), 4),
             "f1_std": round(float(np.std(f1s)), 4),
             "brier_score": round(float(np.mean(briers)), 4),
