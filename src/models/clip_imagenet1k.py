@@ -128,6 +128,8 @@ class ImageNet1KZeroShotEvaluator:
     ) -> None:
         self.model_type = model_type.lower().strip()
         self.class_names = list(class_names)
+        if not self.class_names:
+            raise ValueError("class_names cannot be empty")
         self.num_classes = len(self.class_names)
         self.device = device or (
             text_features.device if isinstance(text_features, torch.Tensor) else torch.device("cpu")
