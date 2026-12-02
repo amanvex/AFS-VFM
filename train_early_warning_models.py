@@ -56,19 +56,25 @@ def evaluate_heuristic_baseline(
         thresholds = json.load(f)
 
     m_thr = thresholds.get(model_name, {})
+    if not m_thr:
+        y_true = df[target_col].values
+        risk_scores = np.zeros(len(y_true), dtype=float)
+        return 0.5, 0.0, 0.0, 0.0, y_true, risk_scores
+
     # Pick primary confidence or cosine signal
     primary_sig = "top1_confidence" if "top1_confidence" in m_thr else list(m_thr.keys())[0]
     warn_thr = m_thr[primary_sig]["warning_threshold"]
     crit_thr = m_thr[primary_sig]["critical_threshold"]
 
-    col_val = df.get(primary_sig, df.get("confidence", 0.5)).fillna(0.5).values
+    col_val = df.get(primary_sig, df.get("confidence", pd.Series(0.5, index=df.index))).fillna(0.5).values
     # Invert so higher score = higher failure risk
     risk_scores = 1.0 - col_val
     preds = (col_val <= warn_thr).astype(int)
     y_true = df[target_col].values
 
-    auroc = float(roc_auc_score(y_true, risk_scores))
-    auprc = float(average_precision_score(y_true, risk_scores))
+    has_two_classes = len(np.unique(y_true)) > 1
+    auroc = float(roc_auc_score(y_true, risk_scores)) if has_two_classes else 0.5
+    auprc = float(average_precision_score(y_true, risk_scores)) if has_two_classes else 0.0
     f1 = float(f1_score(y_true, preds, zero_division=0))
     brier = float(brier_score_loss(y_true, np.clip(risk_scores, 0.0, 1.0)))
 
