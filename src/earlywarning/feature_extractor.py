@@ -61,25 +61,25 @@ class TemporalFeatureExtractor:
         conf = float(np.clip(conf, 0.0, 1.0))
 
         # Margin / Objectness
-        if "logit_margin" in signals and signals["logit_margin"] is not None and not np.isnan(signals["logit_margin"]):
+        if "logit_margin" in signals and signals["logit_margin"] is not None and np.isfinite(signals["logit_margin"]):
             margin = float(signals["logit_margin"])
-        elif "objectness" in signals and signals["objectness"] is not None and not np.isnan(signals["objectness"]):
+        elif "objectness" in signals and signals["objectness"] is not None and np.isfinite(signals["objectness"]):
             margin = float(signals["objectness"])
-        elif "margin" in signals and signals["margin"] is not None and not np.isnan(signals["margin"]):
+        elif "margin" in signals and signals["margin"] is not None and np.isfinite(signals["margin"]):
             margin = float(signals["margin"])
         else:
             margin = 0.0
 
         # Cosine similarity
         cos_sim = signals.get("cosine_sim", 1.0)
-        if cos_sim is None or np.isnan(cos_sim):
+        if cos_sim is None or not np.isfinite(cos_sim):
             cos_sim = 1.0
         else:
             cos_sim = float(np.clip(float(cos_sim), -1.0, 1.0))
 
         # L2 distance
         l2 = signals.get("l2_distance", 0.0)
-        if l2 is None or np.isnan(l2):
+        if l2 is None or not np.isfinite(l2):
             l2 = 0.0
         else:
             l2 = max(0.0, float(l2))
