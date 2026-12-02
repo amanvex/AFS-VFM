@@ -62,7 +62,11 @@ def merge_csvs(
             return False
 
         print(f"  Loading {os.path.basename(filepath)} ...", end=" ")
-        df = pd.read_csv(filepath)
+        try:
+            df = pd.read_csv(filepath)
+        except (pd.errors.EmptyDataError, OSError) as exc:
+            print(f"\n  [ERROR] Failed to read {filepath}: {exc}")
+            return False
         print(f"({len(df):,} rows, {len(df.columns)} columns)")
         dataframes.append(df)
 
