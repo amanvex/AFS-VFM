@@ -379,7 +379,7 @@ class SignalExtractor:
         if vec_a is None or vec_b is None:
             return 0.0
         diff = vec_a - vec_b
-        if np.isnan(diff).any():
+        if not np.isfinite(diff).all():
             return 0.0
         return float(np.linalg.norm(diff))
 
