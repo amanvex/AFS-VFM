@@ -73,6 +73,11 @@ class SeverityScheduler:
         """
         if num_frames < 1:
             raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        if not isinstance(schedule, str) or not schedule.strip():
+            raise ValueError(
+                f"schedule must be a non-empty string, got {schedule!r}. "
+                f"Supported schedules: {cls.SUPPORTED_SCHEDULES}"
+            )
 
         schedule_key = schedule.lower().strip()
 
