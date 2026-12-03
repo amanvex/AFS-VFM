@@ -82,7 +82,7 @@ class BenchmarkTimer:
         logger: Optional[logging.Logger] = None,
         log_level: int = logging.INFO,
     ) -> None:
-        self.task_name = task_name
+        self.task_name = str(task_name).strip() if task_name and str(task_name).strip() else "Task"
         self.logger = logger
         self.log_level = log_level
         self._start_time: float = 0.0
