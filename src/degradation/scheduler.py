@@ -232,6 +232,10 @@ class SeverityScheduler:
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
 
+        if not np.isfinite(amplitude) or not np.isfinite(frequency) or not np.isfinite(phase):
+            raise ValueError(
+                f"amplitude, frequency, and phase must be finite, got ({amplitude}, {frequency}, {phase})"
+            )
         amplitude = abs(float(amplitude))
         frequency = max(0.0, float(frequency))
 
