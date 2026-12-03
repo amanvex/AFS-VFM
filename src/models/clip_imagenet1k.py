@@ -404,6 +404,9 @@ def get_or_build_evaluator(
         next(model.parameters()).device if (model is not None and hasattr(model, "parameters") and list(model.parameters())) else torch.device("cpu")
     )
 
+    if not model_type or not isinstance(model_type, str) or not model_type.strip():
+        raise ValueError(f"model_type must be a non-empty string ('clip' or 'siglip'), got {model_type!r}")
+
     classes = classes or IMAGENET_1K_CLASSES
     model_key = "siglip" if "siglip" in model_type.lower() else "clip"
     cache_path = os.path.join(cache_dir, f"{model_key}_imagenet1k_text_features.pt")
