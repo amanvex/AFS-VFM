@@ -272,6 +272,12 @@ class AdversarialAttacker:
         np.ndarray
             Array of shape (num_frames, H, W, 3) with dtype uint8.
         """
+        if image is None:
+            raise ValueError("Input image cannot be None")
+        if not isinstance(attack_type, str) or not attack_type.strip():
+            raise ValueError(f"attack_type must be a non-empty string, got {attack_type!r}")
+        max_eps = max(0.0, float(max_eps))
+
         sched_params = schedule_params or {}
         severities = SeverityScheduler.get_schedule(num_frames, schedule=schedule, **sched_params)
 
