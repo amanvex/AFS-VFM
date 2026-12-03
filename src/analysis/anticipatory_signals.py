@@ -84,6 +84,8 @@ def merge_boundaries_and_signals(
     models: Optional[Sequence[str]] = None,
 ) -> pd.DataFrame:
     """For each (image, degradation, model), attach the first_failure_frame to every signal row."""
+    if boundaries is None or boundaries.empty or signals is None or signals.empty:
+        return pd.DataFrame()
     active_models = discover_models(boundaries, signals, models)
     print(f"\n  [Step 1] Merging failure boundaries with signal trajectories for {len(active_models)} models: {active_models} ...")
 
