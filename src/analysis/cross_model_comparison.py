@@ -198,6 +198,8 @@ def compute_failure_correlation(boundaries: pd.DataFrame, models: list = None) -
 def compute_complementarity(boundaries: pd.DataFrame, models: list = None) -> pd.DataFrame:
     """Can an ensemble of models cover each other's weaknesses?"""
     print("\n  [Step 3] Computing ensemble complementarity ...")
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame(columns=["degradation", "strategy", "survival_rate", "n_failures"])
 
     active_models = models or discover_models(boundaries)
     degradations = [d for d in DEGRADATION_TYPES if d in boundaries["degradation"].unique()]
