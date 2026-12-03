@@ -34,7 +34,13 @@ def analyze_sample_scaling(
     print("=" * 72)
     print(f"Loading benchmark dataset: {input_csv}")
 
+    if not input_csv or not os.path.exists(input_csv):
+        raise FileNotFoundError(f"Input CSV not found: {input_csv}")
+    n_bootstrap = max(1, int(n_bootstrap))
+
     df = pd.read_csv(input_csv)
+    if df.empty:
+        raise ValueError(f"Input CSV contains no data rows: {input_csv}")
     np.random.seed(random_state)
 
     # Determine unique images
