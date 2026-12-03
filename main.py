@@ -88,6 +88,8 @@ def collect_images(pilot: bool = False) -> list[str]:
             os.path.join(directory, f)
             for f in os.listdir(directory)
             if f.lower().endswith((".jpg", ".jpeg", ".png"))
+            and os.path.isfile(os.path.join(directory, f))
+            and os.path.getsize(os.path.join(directory, f)) > 0
         ])
         if pilot:
             count = PILOT_COCO_COUNT if label == "coco" else PILOT_IMAGENET_COUNT
