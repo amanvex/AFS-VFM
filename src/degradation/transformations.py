@@ -28,6 +28,8 @@ def motion_blur(image: np.ndarray, severity: float) -> np.ndarray:
     Returns:
         Blurred image with the same shape and dtype.
     """
+    if image is None:
+        raise ValueError("Input image cannot be None")
     # Clamp severity to valid [0, 1] range for safety
     severity = float(np.clip(severity, 0.0, 1.0))
 
