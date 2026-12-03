@@ -112,6 +112,8 @@ def add_label(image: np.ndarray, text: str) -> np.ndarray:
 
 def build_grid(frames: np.ndarray) -> np.ndarray:
     """Arrange key sequence frames into a 2x5 labeled grid."""
+    if frames is None or len(frames) == 0:
+        raise ValueError("frames cannot be None or empty")
     num_f = len(frames)
     indices = [int(i * (num_f - 1) / 9) for i in range(10)]
     selected = [frames[i] for i in indices]
