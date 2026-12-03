@@ -51,10 +51,14 @@ def select_strategic_subset(
     print("  Phase 2B - Strategic Image Subset Selection")
     print("=" * 60)
 
+    if int(subset_size) < 1:
+        raise ValueError(f"subset_size must be >= 1, got {subset_size}")
     if not os.path.exists(boundaries_path):
         raise FileNotFoundError(f"Failure boundaries CSV not found: {boundaries_path}")
 
     fb = pd.read_csv(boundaries_path)
+    if fb.empty:
+        raise ValueError(f"Failure boundaries CSV contains no rows: {boundaries_path}")
     print(f"\n  Loaded {len(fb):,} boundary records")
     print(f"  Unique images: {fb['image'].nunique()}")
 
