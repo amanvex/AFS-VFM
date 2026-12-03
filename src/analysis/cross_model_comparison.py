@@ -134,6 +134,12 @@ def compute_robustness_rankings(boundaries: pd.DataFrame, models: list = None) -
 def compute_failure_correlation(boundaries: pd.DataFrame, models: list = None) -> pd.DataFrame:
     """Compute how often models fail on the same images (Jaccard similarity)."""
     print("\n  [Step 2] Computing failure correlation matrix ...")
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame(columns=[
+            "degradation", "model_pair", "model_1", "model_2",
+            "model_1_failures", "model_2_failures", "shared_failures",
+            "jaccard_similarity", "overlap_pct",
+        ])
 
     active_models = models or discover_models(boundaries)
     degradations = [d for d in DEGRADATION_TYPES if d in boundaries["degradation"].unique()]
