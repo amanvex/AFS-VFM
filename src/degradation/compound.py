@@ -120,9 +120,12 @@ class CompoundDegradation:
                 comp["type"] = str(comp["type"]).lower().strip()
                 comp["params"] = comp.get("params") if isinstance(comp.get("params"), dict) else {}
                 try:
-                    comp["weight"] = max(0.0, float(comp.get("weight", 1.0)))
+                    w = float(comp.get("weight", 1.0))
                 except (ValueError, TypeError):
                     raise ValueError(f"Invalid component weight: {comp.get('weight')}")
+                if not np.isfinite(w):
+                    raise ValueError(f"Component weight must be finite, got {w}")
+                comp["weight"] = max(0.0, w)
                 components.append(comp)
             else:
                 raise ValueError(f"Invalid component specification: {item}")
