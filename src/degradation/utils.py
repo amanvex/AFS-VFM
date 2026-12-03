@@ -93,6 +93,8 @@ def ensure_dimensions(image: np.ndarray, target_h: int, target_w: int) -> np.nda
         image = cv2.cvtColor(image, cv2.COLOR_RGBA2RGB)
     elif image.ndim == 3 and image.shape[2] == 1:
         image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    elif image.ndim != 3 or image.shape[2] != 3:
+        raise ValueError(f"Expected 2D grayscale or 3D RGB/RGBA image, got shape {image.shape}")
 
     h, w = image.shape[:2]
     if h == target_h and w == target_w:
