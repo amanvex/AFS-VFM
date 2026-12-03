@@ -107,7 +107,7 @@ def occlusion(
     rs = np.random.RandomState(seed)
 
     mask = np.zeros((h, w), dtype=np.float32)
-    mode_key = mode.lower().strip()
+    mode_key = (mode or "irregular").lower().strip()
 
     if mode_key in ("boxes", "box", "rectangular"):
         # Legacy rectangular patches
@@ -151,7 +151,7 @@ def occlusion(
         mask = cv2.GaussianBlur(mask, (7, 7), 0)
 
     mask = np.clip(mask, 0.0, 1.0)
-    tex_key = texture.lower().strip()
+    tex_key = (texture or "semi_transparent").lower().strip()
     out = image.astype(np.float32)
 
     if tex_key in ("black", "solid", "opaque"):
