@@ -160,8 +160,8 @@ class SeverityScheduler:
             raise ValueError(f"num_frames must be >= 1, got {num_frames}")
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
-        if beta <= 0:
-            raise ValueError(f"beta must be > 0, got {beta}")
+        if not np.isfinite(beta) or beta <= 0:
+            raise ValueError(f"beta must be finite and > 0, got {beta}")
         if beta < 1e-6:
             return np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
