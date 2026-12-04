@@ -448,43 +448,46 @@ def fig7_ensemble_benefit():
     avg = df.groupby("strategy")["survival_rate"].mean().sort_values(ascending=True)
 
     fig, ax = plt.subplots(figsize=(10, 6))
-    strategy_colors = {
-        "detr_alone": MODEL_COLORS["detr"],
-        "clip_alone": MODEL_COLORS["clip"],
-        "dinov2_alone": MODEL_COLORS["dinov2"],
-        "clip+detr_ensemble": "#9b59b6",
-        "dinov2+detr_ensemble": "#e67e22",
-        "dinov2+clip_ensemble": "#1abc9c",
-        "all_3_ensemble": "#f1c40f",
-    }
-    strategy_labels = {
-        "detr_alone": "DETR Alone",
-        "clip_alone": "CLIP Alone",
-        "dinov2_alone": "DINOv2 Alone",
-        "clip+detr_ensemble": "CLIP + DETR",
-        "dinov2+detr_ensemble": "DINOv2 + DETR",
-        "dinov2+clip_ensemble": "DINOv2 + CLIP",
-        "all_3_ensemble": "All 3 Models",
-    }
+    try:
+        strategy_colors = {
+            "detr_alone": MODEL_COLORS["detr"],
+            "clip_alone": MODEL_COLORS["clip"],
+            "dinov2_alone": MODEL_COLORS["dinov2"],
+            "clip+detr_ensemble": "#9b59b6",
+            "dinov2+detr_ensemble": "#e67e22",
+            "dinov2+clip_ensemble": "#1abc9c",
+            "all_3_ensemble": "#f1c40f",
+        }
+        strategy_labels = {
+            "detr_alone": "DETR Alone",
+            "clip_alone": "CLIP Alone",
+            "dinov2_alone": "DINOv2 Alone",
+            "clip+detr_ensemble": "CLIP + DETR",
+            "dinov2+detr_ensemble": "DINOv2 + DETR",
+            "dinov2+clip_ensemble": "DINOv2 + CLIP",
+            "all_3_ensemble": "All 3 Models",
+        }
 
-    y_pos = range(len(avg))
-    colors = [strategy_colors.get(s, "#8b949e") for s in avg.index]
-    labels = [strategy_labels.get(s, s) for s in avg.index]
+        y_pos = range(len(avg))
+        colors = [strategy_colors.get(s, "#8b949e") for s in avg.index]
+        labels = [strategy_labels.get(s, s) for s in avg.index]
 
-    bars = ax.barh(y_pos, avg.values, color=colors, height=0.6, edgecolor="none", alpha=0.85)
-    for bar, val in zip(bars, avg.values):
-        ax.text(val + 0.5, bar.get_y() + bar.get_height() / 2,
-                f"{val:.1f}%", va="center", fontsize=11, fontweight="bold")
+        bars = ax.barh(y_pos, avg.values, color=colors, height=0.6, edgecolor="none", alpha=0.85)
+        for bar, val in zip(bars, avg.values):
+            ax.text(val + 0.5, bar.get_y() + bar.get_height() / 2,
+                    f"{val:.1f}%", va="center", fontsize=11, fontweight="bold")
 
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels(labels, fontsize=11)
-    ax.set_xlabel("Average Survival Rate (%)", fontsize=12)
-    ax.set_title("Ensemble Strategy: Combined Survival Rates", fontsize=14, pad=12)
-    ax.set_xlim(0, 70)
-    ax.grid(axis="x", alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig7_ensemble_benefit.png"))
-    plt.close(fig)
+        ax.set_yticks(y_pos)
+        ax.set_yticklabels(labels, fontsize=11)
+        ax.set_xlabel("Average Survival Rate (%)", fontsize=12)
+        ax.set_title("Ensemble Strategy: Combined Survival Rates", fontsize=14, pad=12)
+        max_x = float(avg.max()) + 10.0 if len(avg) > 0 else 70.0
+        ax.set_xlim(0, min(105.0, max(70.0, max_x)))
+        ax.grid(axis="x", alpha=0.3)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig7_ensemble_benefit.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
