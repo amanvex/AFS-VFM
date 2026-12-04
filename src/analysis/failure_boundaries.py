@@ -308,6 +308,8 @@ def build_transition_matrices(
     df: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> dict:
     """For each model, find what class predictions drift TO when failure occurs."""
+    if df is None or df.empty:
+        return {}
     active_models = discover_models(df, models)
     print(f"\n  [Step 4] Building failure transition matrices for {len(active_models)} models ...")
     transitions = {}
