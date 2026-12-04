@@ -553,35 +553,41 @@ def fig9_architecture_radar():
     angles = [n / float(N) * 2 * np.pi for n in range(N)] + [0]
 
     fig, ax = plt.subplots(figsize=(8, 8), subplot_kw=dict(projection="polar"))
-    ax.set_facecolor("#161b22")
-    fig.patch.set_facecolor("#0d1117")
+    try:
+        ax.set_facecolor("#161b22")
+        fig.patch.set_facecolor("#0d1117")
 
-    for _, row in df.iterrows():
-        model = row["model"]
-        values = [
-            row["overall_survival_pct"] / 40,  # normalize to ~1
-            row["avg_negative_trend_pct"] / 100,
-            row["best_auroc"],
-            row["mean_failure_frame"] / 20,
-            row["overall_survival_pct"] / 40,
-        ]
-        values += values[:1]  # close polygon
-        color = MODEL_COLORS[model]
-        ax.plot(angles, values, color=color, linewidth=2.5, label=MODEL_LABELS[model])
-        ax.fill(angles, values, color=color, alpha=0.15)
+        for _, row in df.iterrows():
+            model = str(row["model"])
+            surv = 0.0 if pd.isna(row.get("overall_survival_pct")) else float(row["overall_survival_pct"])
+            neg = 0.0 if pd.isna(row.get("avg_negative_trend_pct")) else float(row["avg_negative_trend_pct"])
+            auroc_val = 0.5 if pd.isna(row.get("best_auroc")) else float(row["best_auroc"])
+            mff = 0.0 if pd.isna(row.get("mean_failure_frame")) else float(row["mean_failure_frame"])
+            values = [
+                surv / 40,
+                neg / 100,
+                auroc_val,
+                mff / 20,
+                surv / 40,
+            ]
+            values += values[:1]  # close polygon
+            color = MODEL_COLORS.get(model, "#8b949e")
+            ax.plot(angles, values, color=color, linewidth=2.5, label=MODEL_LABELS.get(model, model.upper()))
+            ax.fill(angles, values, color=color, alpha=0.15)
 
-    ax.set_xticks(angles[:-1])
-    ax.set_xticklabels(categories, fontsize=10, color="#c9d1d9")
-    ax.set_ylim(0, 1.1)
-    ax.set_yticks([0.25, 0.5, 0.75, 1.0])
-    ax.set_yticklabels(["25%", "50%", "75%", "100%"], fontsize=8, color="#8b949e")
-    ax.spines["polar"].set_color("#30363d")
-    ax.grid(color="#21262d", alpha=0.6)
-    ax.legend(loc="upper right", bbox_to_anchor=(1.3, 1.1), fontsize=11)
-    ax.set_title("Architecture Comparison\n", fontsize=15, fontweight="bold",
-                 color="#c9d1d9", pad=20)
-    fig.savefig(os.path.join(FIG_DIR, "fig9_architecture_radar.png"))
-    plt.close(fig)
+        ax.set_xticks(angles[:-1])
+        ax.set_xticklabels(categories, fontsize=10, color="#c9d1d9")
+        ax.set_ylim(0, 1.1)
+        ax.set_yticks([0.25, 0.5, 0.75, 1.0])
+        ax.set_yticklabels(["25%", "50%", "75%", "100%"], fontsize=8, color="#8b949e")
+        ax.spines["polar"].set_color("#30363d")
+        ax.grid(color="#21262d", alpha=0.6)
+        ax.legend(loc="upper right", bbox_to_anchor=(1.3, 1.1), fontsize=11)
+        ax.set_title("Architecture Comparison\n", fontsize=15, fontweight="bold",
+                     color="#c9d1d9", pad=20)
+        fig.savefig(os.path.join(FIG_DIR, "fig9_architecture_radar.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
