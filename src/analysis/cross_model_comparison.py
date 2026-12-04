@@ -274,6 +274,10 @@ def analyze_architecture_effects(
 ) -> pd.DataFrame:
     """Compare models by their architecture type to isolate training vs architecture effects."""
     print("\n  [Step 4] Analyzing architecture-linked effects ...")
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame()
+    if predictability is None:
+        predictability = pd.DataFrame()
     active_models = models or discover_models(boundaries)
     degradations = [d for d in DEGRADATION_TYPES if d in boundaries["degradation"].unique()]
     if not degradations:
