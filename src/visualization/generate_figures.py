@@ -149,28 +149,30 @@ def fig1_robustness_heatmap() -> None:
     pivot = pivot.reindex(index=model_rows, columns=deg_cols)
 
     fig, ax = plt.subplots(figsize=(max(10, len(deg_cols) * 1.4), 4))
-    data = pivot.values
-    im = ax.imshow(data, cmap="RdYlGn", aspect="auto", vmin=0, vmax=60)
+    try:
+        data = pivot.values
+        im = ax.imshow(data, cmap="RdYlGn", aspect="auto", vmin=0, vmax=60)
 
-    ax.set_xticks(range(len(deg_cols)))
-    ax.set_xticklabels([DEG_LABELS.get(d, d) for d in deg_cols], fontsize=12)
-    ax.set_yticks(range(len(model_rows)))
-    ax.set_yticklabels([MODEL_LABELS.get(m, m.upper()) for m in model_rows], fontsize=13, fontweight="bold")
+        ax.set_xticks(range(len(deg_cols)))
+        ax.set_xticklabels([DEG_LABELS.get(d, d) for d in deg_cols], fontsize=12)
+        ax.set_yticks(range(len(model_rows)))
+        ax.set_yticklabels([MODEL_LABELS.get(m, m.upper()) for m in model_rows], fontsize=13, fontweight="bold")
 
-    for i in range(len(model_rows)):
-        for j in range(len(deg_cols)):
-            val = data[i, j]
-            if pd.isna(val):
-                continue
-            color = "white" if val < 25 else "#0d1117"
-            ax.text(j, i, f"{val:.1f}%", ha="center", va="center",
-                    fontsize=14, fontweight="bold", color=color)
+        for i in range(len(model_rows)):
+            for j in range(len(deg_cols)):
+                val = data[i, j]
+                if pd.isna(val):
+                    continue
+                color = "white" if val < 25 else "#0d1117"
+                ax.text(j, i, f"{val:.1f}%", ha="center", va="center",
+                        fontsize=14, fontweight="bold", color=color)
 
-    cbar = plt.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
-    cbar.set_label("Survival Rate (%)", fontsize=11)
-    ax.set_title("Model Robustness Under Visual Degradation", fontsize=16, pad=15)
-    fig.savefig(os.path.join(FIG_DIR, "fig1_robustness_heatmap.png"))
-    plt.close(fig)
+        cbar = plt.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
+        cbar.set_label("Survival Rate (%)", fontsize=11)
+        ax.set_title("Model Robustness Under Visual Degradation", fontsize=16, pad=15)
+        fig.savefig(os.path.join(FIG_DIR, "fig1_robustness_heatmap.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
