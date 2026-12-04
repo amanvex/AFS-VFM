@@ -311,6 +311,8 @@ def compare_survived_vs_failed(
     merged: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> pd.DataFrame:
     """Compare signal trajectories between survived and failed triplets."""
+    if merged is None or merged.empty:
+        return pd.DataFrame()
     active_models = [m for m in (models or merged["model"].dropna().unique()) if m in merged["model"].values]
     print(f"\n  [Step 4] Comparing survived vs failed signal trajectories across {len(active_models)} models ...")
 
