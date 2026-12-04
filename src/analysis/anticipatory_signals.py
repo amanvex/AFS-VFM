@@ -155,6 +155,8 @@ def analyze_failure_aligned_signals(
     merged: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> pd.DataFrame:
     """Compute average signal values at each relative frame position."""
+    if merged is None or merged.empty:
+        return pd.DataFrame()
     active_models = [m for m in (models or merged["model"].dropna().unique()) if m in merged["model"].values]
     print(f"\n  [Step 2] Building failure-aligned signal profiles for {len(active_models)} models ...")
 
