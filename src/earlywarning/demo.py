@@ -103,6 +103,9 @@ def build_simulated_trajectory(model: str, n_frames: int = 20):
 
 def run_demo(models=None, n_frames=20):
     """Run the early warning demo across specified models."""
+    if int(n_frames) < 1:
+        raise ValueError(f"n_frames must be >= 1, got {n_frames}")
+    n_frames = int(n_frames)
     if models is None:
         models = ["dinov2", "clip"]
 
