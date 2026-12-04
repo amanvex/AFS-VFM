@@ -90,6 +90,8 @@ def compute_warning_lead_time_and_far(
     Calculate Mean Warning Lead Time (frames before failure) and False Alarm Rate (FAR)
     on surviving trajectories.
     """
+    if df is None or df.empty:
+        return 0.0, 0.0
     data = df.copy()
     data["prob"] = pred_probs
     data["alert"] = (data["prob"] >= threshold).astype(int)
