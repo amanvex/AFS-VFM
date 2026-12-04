@@ -340,51 +340,55 @@ def fig5_roc_curves():
     df = pd.read_csv(merged_path)
 
     fig, ax = plt.subplots(figsize=(8, 8))
-    ax.plot([0, 1], [0, 1], ":", color="#8b949e", linewidth=1, label="Random (AUC=0.50)")
+    try:
+        ax.plot([0, 1], [0, 1], ":", color="#8b949e", linewidth=1, label="Random (AUC=0.50)")
 
-    roc_configs = [
-        ("dinov2", "dinov2_top1_confidence", "DINOv2 — confidence"),
-        ("dinov2", "dinov2_logit_margin", "DINOv2 — logit margin"),
-        ("clip", "clip_top1_confidence", "CLIP — confidence"),
-        ("clip", "clip_logit_margin", "CLIP — logit margin"),
-        ("detr", "detr_top_detection_confidence", "DETR — det. confidence"),
-    ]
+        roc_configs = [
+            ("dinov2", "dinov2_top1_confidence", "DINOv2 — confidence"),
+            ("dinov2", "dinov2_logit_margin", "DINOv2 — logit margin"),
+            ("clip", "clip_top1_confidence", "CLIP — confidence"),
+            ("clip", "clip_logit_margin", "CLIP — logit margin"),
+            ("detr", "detr_top_detection_confidence", "DETR — det. confidence"),
+        ]
 
-    linestyles = ["-", "--", "-", "--", "-"]
+        linestyles = ["-", "--", "-", "--", "-"]
 
-    for (model, signal_col, label), ls in zip(roc_configs, linestyles):
-        fail_col = f"{model}_failure" if f"{model}_failure" in df.columns else None
-        # Try to identify failure column
-        if fail_col is None:
-            for c in df.columns:
-                if model in c and "fail" in c.lower():
-                    fail_col = c
-                    break
-        if fail_col is None or signal_col not in df.columns:
-            continue
+        for (model, signal_col, label), ls in zip(roc_configs, linestyles):
+            fail_col = f"{model}_failure" if f"{model}_failure" in df.columns else None
+            # Try to identify failure column
+            if fail_col is None:
+                for c in df.columns:
+                    if model in c and "fail" in c.lower():
+                        fail_col = c
+                        break
+            if fail_col is None or signal_col not in df.columns:
+                continue
 
-        subset = df[[fail_col, signal_col]].dropna()
-        if len(subset) < 10:
-            continue
+            subset = df[[fail_col, signal_col]].dropna()
+            if len(subset) < 10:
+                continue
 
-        y_true = subset[fail_col].astype(int).values
-        # For failure prediction: low signal = failure, so negate
-        scores = -subset[signal_col].values
+            y_true = subset[fail_col].astype(int).values
+            if len(np.unique(y_true)) < 2:
+                continue
+            # For failure prediction: low signal = failure, so negate
+            scores = -subset[signal_col].values
 
-        fpr, tpr, _ = roc_curve(y_true, scores)
-        roc_auc = auc(fpr, tpr)
-        ax.plot(fpr, tpr, color=MODEL_COLORS[model], linewidth=2,
-                linestyle=ls, label=f"{label} (AUC={roc_auc:.3f})")
+            fpr, tpr, _ = roc_curve(y_true, scores)
+            roc_auc = auc(fpr, tpr)
+            ax.plot(fpr, tpr, color=MODEL_COLORS[model], linewidth=2,
+                    linestyle=ls, label=f"{label} (AUC={roc_auc:.3f})")
 
-    ax.set_xlabel("False Positive Rate", fontsize=12)
-    ax.set_ylabel("True Positive Rate", fontsize=12)
-    ax.set_title("ROC Curves: Predicting Model Failure from Internal Signals",
-                 fontsize=14, pad=12)
-    ax.legend(fontsize=9, loc="lower right")
-    ax.grid(alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig5_roc_curves.png"))
-    plt.close(fig)
+        ax.set_xlabel("False Positive Rate", fontsize=12)
+        ax.set_ylabel("True Positive Rate", fontsize=12)
+        ax.set_title("ROC Curves: Predicting Model Failure from Internal Signals",
+                     fontsize=14, pad=12)
+        ax.legend(fontsize=9, loc="lower right")
+        ax.grid(alpha=0.3)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig5_roc_curves.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
