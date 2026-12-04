@@ -73,6 +73,8 @@ def extract_embedding_tensor(features: Any) -> torch.Tensor:
     """
     if features is None:
         raise ValueError("features cannot be None")
+    if features is None:
+        raise ValueError("Input features cannot be None")
     if isinstance(features, torch.Tensor):
         return features
 
@@ -403,9 +405,6 @@ def get_or_build_evaluator(
     target_device = device or (
         next(model.parameters()).device if (model is not None and hasattr(model, "parameters") and list(model.parameters())) else torch.device("cpu")
     )
-
-    if not model_type or not isinstance(model_type, str) or not model_type.strip():
-        raise ValueError(f"model_type must be a non-empty string ('clip' or 'siglip'), got {model_type!r}")
 
     classes = classes or IMAGENET_1K_CLASSES
     model_key = "siglip" if "siglip" in model_type.lower() else "clip"
