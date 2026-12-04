@@ -368,6 +368,11 @@ def generate_report(
     models: Optional[Sequence[str]] = None,
 ) -> str:
     """Generate a human-readable text report summarizing all Phase 2A findings."""
+    if boundaries is None or boundaries.empty:
+        return "No boundary data available."
+    statistics = statistics if statistics is not None else pd.DataFrame()
+    tests = tests if tests is not None else pd.DataFrame()
+    transitions = transitions if transitions is not None else {}
     active_models = discover_models(boundaries, models)
     print("\n  [Step 5] Generating summary report ...")
 
