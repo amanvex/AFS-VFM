@@ -208,6 +208,8 @@ def run_statistical_tests(
     boundaries: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> pd.DataFrame:
     """Run Kruskal-Wallis and pairwise Mann-Whitney U tests."""
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame()
     active_models = discover_models(boundaries, models)
     print(f"\n  [Step 3] Running statistical significance tests across {len(active_models)} models ...")
 
