@@ -240,45 +240,47 @@ def fig3_signal_trajectory():
     df = pd.read_csv(os.path.join(PHASE2C, "failure_aligned_signals.csv"))
 
     fig, axes = plt.subplots(1, 3, figsize=(20, 6), sharey=False)
-    fig.suptitle("Internal Signal Trajectory Around Failure Point",
-                 fontsize=16, fontweight="bold", y=1.02)
+    try:
+        fig.suptitle("Internal Signal Trajectory Around Failure Point",
+                     fontsize=16, fontweight="bold", y=1.02)
 
-    signals = [
-        ("cosine_sim", "Cosine Similarity"),
-        ("top1_confidence", "Top-1 Confidence"),
-        ("logit_margin", "Logit Margin"),
-    ]
+        signals = [
+            ("cosine_sim", "Cosine Similarity"),
+            ("top1_confidence", "Top-1 Confidence"),
+            ("logit_margin", "Logit Margin"),
+        ]
 
-    for si, (signal, label) in enumerate(signals):
-        ax = axes[si]
-        mean_col = f"{signal}_mean"
-        std_col = f"{signal}_std"
+        for si, (signal, label) in enumerate(signals):
+            ax = axes[si]
+            mean_col = f"{signal}_mean"
+            std_col = f"{signal}_std"
 
-        for model in ["dinov2", "clip"]:
-            mdata = df[df["model"] == model].sort_values("relative_frame")
-            if mean_col not in mdata.columns or mdata[mean_col].isna().all():
-                continue
-            x = mdata["relative_frame"].values
-            y = mdata[mean_col].values
-            s = mdata[std_col].values
-            color = MODEL_COLORS[model]
-            ax.plot(x, y, color=color, linewidth=2.5, marker="o", markersize=5,
-                    label=MODEL_LABELS[model], zorder=3)
-            ax.fill_between(x, y - s, y + s, color=color, alpha=0.15, zorder=2)
+            for model in ["dinov2", "clip"]:
+                mdata = df[df["model"] == model].sort_values("relative_frame")
+                if mean_col not in mdata.columns or mdata[mean_col].isna().all():
+                    continue
+                x = mdata["relative_frame"].values
+                y = mdata[mean_col].values
+                s = mdata[std_col].fillna(0.0).values if std_col in mdata.columns else np.zeros_like(y)
+                color = MODEL_COLORS[model]
+                ax.plot(x, y, color=color, linewidth=2.5, marker="o", markersize=5,
+                        label=MODEL_LABELS[model], zorder=3)
+                ax.fill_between(x, y - s, y + s, color=color, alpha=0.15, zorder=2)
 
-        # Mark failure point
-        ax.axvline(x=0, color="#f85149", linestyle="--", linewidth=1.5, alpha=0.8, label="Failure Point")
-        ax.axvspan(-5, 0, color="#f85149", alpha=0.05)
+            # Mark failure point
+            ax.axvline(x=0, color="#f85149", linestyle="--", linewidth=1.5, alpha=0.8, label="Failure Point")
+            ax.axvspan(-5, 0, color="#f85149", alpha=0.05)
 
-        ax.set_xlabel("Relative Frame (0 = failure)", fontsize=11)
-        ax.set_ylabel(label, fontsize=11)
-        ax.set_title(label, fontsize=13)
-        ax.legend(fontsize=9, loc="lower left")
-        ax.grid(alpha=0.3)
+            ax.set_xlabel("Relative Frame (0 = failure)", fontsize=11)
+            ax.set_ylabel(label, fontsize=11)
+            ax.set_title(label, fontsize=13)
+            ax.legend(fontsize=9, loc="lower left")
+            ax.grid(alpha=0.3)
 
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig3_signal_trajectory.png"))
-    plt.close(fig)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig3_signal_trajectory.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
