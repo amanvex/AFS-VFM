@@ -188,7 +188,8 @@ def train_and_benchmark_all_models(
         roc_data_for_plot[f"{model_name}_heuristic"] = (h_y, h_scores, "Heuristic Baseline")
 
         # 2. Machine Learning Classifiers with GroupKFold
-        gkf = GroupKFold(n_splits=n_splits)
+        effective_splits = min(max(2, int(n_splits)), max(2, len(np.unique(groups))))
+        gkf = GroupKFold(n_splits=effective_splits)
 
         for ctype in classifiers:
             aurocs = []
