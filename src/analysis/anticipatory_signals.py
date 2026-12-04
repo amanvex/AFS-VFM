@@ -484,6 +484,12 @@ def generate_report(
     models: Optional[Sequence[str]] = None,
 ) -> str:
     """Generate the core research findings report."""
+    aligned = aligned if aligned is not None else pd.DataFrame()
+    prefailure = prefailure if prefailure is not None else pd.DataFrame()
+    comparison = comparison if comparison is not None else pd.DataFrame()
+    predictability = predictability if predictability is not None else pd.DataFrame()
+    if prefailure.empty or "model" not in prefailure.columns:
+        return "No anticipatory signal data available."
     active_models = [m for m in (models or prefailure["model"].dropna().unique()) if m in prefailure["model"].values]
     print(f"\n  [Step 6] Generating Phase 2C report for {len(active_models)} models ...")
 
