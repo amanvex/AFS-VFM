@@ -417,6 +417,10 @@ def rank_signal_awareness(
 ) -> pd.DataFrame:
     """Which model is most 'self-aware' — whose signals best predict their own failure?"""
     print("\n  [Step 5] Ranking signal self-awareness ...")
+    if predictability is None or predictability.empty:
+        return pd.DataFrame()
+    if svf is None:
+        svf = pd.DataFrame()
 
     active_models = models or (list(predictability["model"].unique()) if "model" in predictability.columns else list(MODELS))
 
