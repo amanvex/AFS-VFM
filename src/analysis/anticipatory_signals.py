@@ -218,6 +218,8 @@ def compute_prefailure_statistics(
     merged: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> pd.DataFrame:
     """For each failed triplet, compute signal slope and acceleration in the pre-failure window."""
+    if merged is None or merged.empty:
+        return pd.DataFrame()
     active_models = [m for m in (models or merged["model"].dropna().unique()) if m in merged["model"].values]
     print(f"\n  [Step 3] Computing pre-failure window statistics for {len(active_models)} models ...")
 
