@@ -291,34 +291,40 @@ def fig4_auroc_comparison():
     df = pd.read_csv(os.path.join(PHASE2C, "predictability_metrics.csv"))
 
     fig, ax = plt.subplots(figsize=(10, 5))
-    y_positions = []
-    labels = []
-    colors = []
-    values = []
+    try:
+        y_positions = []
+        labels = []
+        colors = []
+        values = []
 
-    for i, (_, row) in enumerate(df.iterrows()):
-        y_positions.append(i)
-        labels.append(f"{MODEL_LABELS[row['model']]} — {row['signal']}")
-        colors.append(MODEL_COLORS[row["model"]])
-        values.append(row["auroc_at_frame10"])
+        for _, row in df.iterrows():
+            val = row["auroc_at_frame10"]
+            if pd.isna(val):
+                continue
+            y_positions.append(len(y_positions))
+            m_key = str(row["model"])
+            labels.append(f"{MODEL_LABELS.get(m_key, m_key.upper())} — {row['signal']}")
+            colors.append(MODEL_COLORS.get(m_key, "#8b949e"))
+            values.append(float(val))
 
-    bars = ax.barh(y_positions, values, color=colors, height=0.6, edgecolor="none", alpha=0.85)
+        bars = ax.barh(y_positions, values, color=colors, height=0.6, edgecolor="none", alpha=0.85)
 
-    for bar, val in zip(bars, values):
-        ax.text(val + 0.01, bar.get_y() + bar.get_height() / 2,
-                f"{val:.3f}", va="center", fontsize=11, fontweight="bold")
+        for bar, val in zip(bars, values):
+            ax.text(val + 0.01, bar.get_y() + bar.get_height() / 2,
+                    f"{val:.3f}", va="center", fontsize=11, fontweight="bold")
 
-    ax.axvline(x=0.5, color="#8b949e", linestyle=":", linewidth=1, alpha=0.6, label="Random (0.5)")
-    ax.set_yticks(y_positions)
-    ax.set_yticklabels(labels, fontsize=10)
-    ax.set_xlabel("AUROC", fontsize=12)
-    ax.set_xlim(0, 1.0)
-    ax.set_title("Failure Prediction: AUROC by Model & Signal", fontsize=14, pad=12)
-    ax.invert_yaxis()
-    ax.grid(axis="x", alpha=0.3)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig4_auroc_comparison.png"))
-    plt.close(fig)
+        ax.axvline(x=0.5, color="#8b949e", linestyle=":", linewidth=1, alpha=0.6, label="Random (0.5)")
+        ax.set_yticks(y_positions)
+        ax.set_yticklabels(labels, fontsize=10)
+        ax.set_xlabel("AUROC", fontsize=12)
+        ax.set_xlim(0, 1.0)
+        ax.set_title("Failure Prediction: AUROC by Model & Signal", fontsize=14, pad=12)
+        ax.invert_yaxis()
+        ax.grid(axis="x", alpha=0.3)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig4_auroc_comparison.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
