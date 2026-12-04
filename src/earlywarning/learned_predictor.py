@@ -74,6 +74,8 @@ class LearnedFailurePredictor:
         if self.classifier is None:
             # Fallback heuristic if no trained model loaded
             conf = float(feature_vector[0])
+            if not np.isfinite(conf):
+                return 0.0
             return float(np.clip(1.0 - conf, 0.0, 1.0))
 
         X = feature_vector.reshape(1, -1)
