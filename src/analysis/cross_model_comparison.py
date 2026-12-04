@@ -481,7 +481,14 @@ def generate_synthesis(
     """Generate the final synthesis report for Phase 2."""
     print("\n  [Step 6] Generating final synthesis report ...")
 
-    active_models = models or list(rankings["model"].unique())
+    rankings = rankings if rankings is not None else pd.DataFrame()
+    correlation = correlation if correlation is not None else pd.DataFrame()
+    complementarity = complementarity if complementarity is not None else pd.DataFrame()
+    architecture = architecture if architecture is not None else pd.DataFrame()
+    awareness = awareness if awareness is not None else pd.DataFrame()
+    predictability = predictability if predictability is not None else pd.DataFrame()
+
+    active_models = models or (list(rankings["model"].unique()) if "model" in rankings.columns else list(MODELS))
 
     lines = []
     lines.append("=" * 70)
@@ -532,7 +539,7 @@ def generate_synthesis(
 
     # 4. Architecture insights
     lines.append("  4. ARCHITECTURE INSIGHTS:")
-    models_in_arch = set(architecture["model"].values)
+    models_in_arch = set(architecture["model"].values) if "model" in architecture.columns else set()
     if "dinov2" in models_in_arch and "clip" in models_in_arch:
         dino = architecture[architecture["model"] == "dinov2"].iloc[0]
         clip = architecture[architecture["model"] == "clip"].iloc[0]
