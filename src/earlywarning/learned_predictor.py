@@ -301,7 +301,11 @@ def evaluate_cross_validated_models(
         "mlp",
     ]
 
-    gkf = GroupKFold(n_splits=n_splits)
+    n_unique_groups = len(np.unique(groups))
+    effective_splits = min(max(2, int(n_splits)), n_unique_groups)
+    if effective_splits < 2:
+        raise ValueError(f"Need at least 2 unique groups for GroupKFold, got {n_unique_groups}")
+    gkf = GroupKFold(n_splits=effective_splits)
     metrics_summary: Dict[str, Dict[str, float]] = {}
     best_pipelines: Dict[str, Pipeline] = {}
 
