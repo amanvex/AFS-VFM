@@ -218,7 +218,7 @@ class DegradationPipeline:
             return frames
 
         # Single degradation route
-        canonical = _TYPE_ALIASES.get(str(degradation_type).lower())
+        canonical = _TYPE_ALIASES.get(str(degradation_type).lower().strip())
         if canonical is None:
             supported = sorted(set(list(_TYPE_ALIASES.keys()) + list(COMPOUND_RECIPES.keys())))
             raise ValueError(
