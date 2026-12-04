@@ -399,39 +399,44 @@ def fig6_divergence_timeline():
     df = pd.read_csv(os.path.join(PHASE2C, "survived_vs_failed.csv"))
 
     fig, axes = plt.subplots(1, 2, figsize=(16, 6))
-    fig.suptitle("When Do Survived and Failed Images Diverge?",
-                 fontsize=16, fontweight="bold", y=1.02)
+    try:
+        fig.suptitle("When Do Survived and Failed Images Diverge?",
+                     fontsize=16, fontweight="bold", y=1.02)
 
-    for mi, model in enumerate(["dinov2", "clip"]):
-        ax = axes[mi]
-        mdata = df[(df["model"] == model) & (df["signal"] == "top1_confidence")]
+        for mi, model in enumerate(["dinov2", "clip"]):
+            ax = axes[mi]
+            mdata = df[(df["model"] == model) & (df["signal"] == "top1_confidence")]
+            if mdata.empty:
+                ax.set_title(f"{MODEL_LABELS.get(model, model.upper())} (No Data)", fontsize=13)
+                continue
 
-        frames = mdata["frame"].values
-        surv = mdata["survived_mean"].values
-        fail = mdata["failed_mean"].values
-        sig = mdata["significant"].values
+            frames = mdata["frame"].values
+            surv = mdata["survived_mean"].values
+            fail = mdata["failed_mean"].values
+            sig = mdata["significant"].values
 
-        ax.plot(frames, surv, color="#2ecc71", linewidth=2.5, marker="o",
-                markersize=4, label="Survived", zorder=3)
-        ax.plot(frames, fail, color="#e74c3c", linewidth=2.5, marker="s",
-                markersize=4, label="Failed", zorder=3)
+            ax.plot(frames, surv, color="#2ecc71", linewidth=2.5, marker="o",
+                    markersize=4, label="Survived", zorder=3)
+            ax.plot(frames, fail, color="#e74c3c", linewidth=2.5, marker="s",
+                    markersize=4, label="Failed", zorder=3)
 
-        # Shade significant region
-        sig_frames = frames[sig == True] if sig.dtype == bool else frames[sig.astype(str) == "True"]
-        if len(sig_frames) > 0:
-            ax.axvspan(sig_frames[0], frames[-1], color="#f85149", alpha=0.06,
-                       label=f"Significant (from frame {int(sig_frames[0])})")
+            # Shade significant region
+            sig_frames = frames[sig == True] if sig.dtype == bool else frames[sig.astype(str) == "True"]
+            if len(sig_frames) > 0:
+                ax.axvspan(sig_frames[0], frames[-1], color="#f85149", alpha=0.06,
+                           label=f"Significant (from frame {int(sig_frames[0])})")
 
-        ax.set_xlabel("Frame", fontsize=11)
-        ax.set_ylabel("Top-1 Confidence", fontsize=11)
-        ax.set_title(f"{MODEL_LABELS[model]}", fontsize=13)
-        ax.legend(fontsize=9, loc="lower left")
-        ax.set_xlim(1, 20)
-        ax.grid(alpha=0.3)
+            ax.set_xlabel("Frame", fontsize=11)
+            ax.set_ylabel("Top-1 Confidence", fontsize=11)
+            ax.set_title(f"{MODEL_LABELS[model]}", fontsize=13)
+            ax.legend(fontsize=9, loc="lower left")
+            ax.set_xlim(1, 20)
+            ax.grid(alpha=0.3)
 
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig6_divergence_timeline.png"))
-    plt.close(fig)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig6_divergence_timeline.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
