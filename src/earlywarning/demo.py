@@ -27,6 +27,8 @@ FIG_DIR = os.path.join(ROOT, "results", "figures")
 
 def build_simulated_trajectory(model: str, n_frames: int = 20):
     """Build a realistic trajectory from Phase 2C failure-aligned signals or synthetic fallback."""
+    n_frames = max(1, int(n_frames))
+    model = str(model or "dinov2").lower().strip()
     csv_path = os.path.join(PHASE2C, "failure_aligned_signals.csv")
     mdata = pd.DataFrame()
     if os.path.exists(csv_path):
