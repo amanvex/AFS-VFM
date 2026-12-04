@@ -247,6 +247,9 @@ def prepare_training_dataset(
       - 'imminent_failure': 1 if failure occurs within next `horizon` frames, else 0.
       - 'is_failed': 1 if frame >= first_failure_frame, else 0.
     """
+    if df is None or df.empty:
+        raise ValueError("Training DataFrame cannot be None or empty")
+    horizon = max(0, int(horizon))
     # Augment with temporal kinematic features
     augmented = TemporalFeatureExtractor.extract_batch(df)
 
