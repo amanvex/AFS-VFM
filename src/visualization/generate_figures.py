@@ -188,44 +188,48 @@ def fig2_failure_distributions() -> None:
     print("  [Fig 2] Failure Boundary Distributions ...")
     df = pd.read_csv(csv_path)
     failed = df[df["survived"] == False].copy()
+    deg_cols = [d for d in DEG_ORDER if d in df["degradation"].unique()] or list(DEG_ORDER[:5])
 
-    fig, axes = plt.subplots(1, 5, figsize=(22, 5), sharey=True)
-    fig.suptitle("Distribution of First-Failure Frames by Degradation Type",
-                 fontsize=16, fontweight="bold", y=1.02)
+    fig, axes = plt.subplots(1, len(deg_cols), figsize=(max(4.4 * len(deg_cols), 12), 5), sharey=True, squeeze=False)
+    axes_row = axes[0]
+    try:
+        fig.suptitle("Distribution of First-Failure Frames by Degradation Type",
+                     fontsize=16, fontweight="bold", y=1.02)
 
-    for idx, deg in enumerate(DEG_ORDER):
-        ax = axes[idx]
-        deg_data = failed[failed["degradation"] == deg]
-        positions = []
-        data_groups = []
-        colors = []
-        for mi, model in enumerate(["dinov2", "clip", "detr"]):
-            vals = deg_data[deg_data["model"] == model]["first_failure_frame"].dropna()
-            if len(vals) > 0:
-                data_groups.append(vals.values)
-                positions.append(mi)
-                colors.append(MODEL_COLORS[model])
+        for idx, deg in enumerate(deg_cols):
+            ax = axes_row[idx]
+            deg_data = failed[failed["degradation"] == deg]
+            positions = []
+            data_groups = []
+            colors = []
+            for mi, model in enumerate(["dinov2", "clip", "detr"]):
+                vals = deg_data[deg_data["model"] == model]["first_failure_frame"].dropna()
+                if len(vals) > 0:
+                    data_groups.append(vals.values)
+                    positions.append(mi)
+                    colors.append(MODEL_COLORS[model])
 
-        if data_groups:
-            vp = ax.violinplot(data_groups, positions=positions, showmedians=True,
-                               showextrema=False, widths=0.7)
-            for pi, body in enumerate(vp["bodies"]):
-                body.set_facecolor(colors[pi])
-                body.set_alpha(0.6)
-                body.set_edgecolor(colors[pi])
-            vp["cmedians"].set_color("white")
-            vp["cmedians"].set_linewidth(2)
+            if data_groups:
+                vp = ax.violinplot(data_groups, positions=positions, showmedians=True,
+                                   showextrema=False, widths=0.7)
+                for pi, body in enumerate(vp["bodies"]):
+                    body.set_facecolor(colors[pi])
+                    body.set_alpha(0.6)
+                    body.set_edgecolor(colors[pi])
+                vp["cmedians"].set_color("white")
+                vp["cmedians"].set_linewidth(2)
 
-        ax.set_xticks([0, 1, 2])
-        ax.set_xticklabels(["DINOv2", "CLIP", "DETR"], fontsize=9, rotation=30)
-        ax.set_title(DEG_LABELS[deg], fontsize=12)
-        ax.set_ylim(0, 21)
-        ax.grid(axis="y", alpha=0.3)
+            ax.set_xticks([0, 1, 2])
+            ax.set_xticklabels(["DINOv2", "CLIP", "DETR"], fontsize=9, rotation=30)
+            ax.set_title(DEG_LABELS.get(deg, deg), fontsize=12)
+            ax.set_ylim(0, 21)
+            ax.grid(axis="y", alpha=0.3)
 
-    axes[0].set_ylabel("First Failure Frame", fontsize=12)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig2_failure_distributions.png"))
-    plt.close(fig)
+        axes_row[0].set_ylabel("First Failure Frame", fontsize=12)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig2_failure_distributions.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
