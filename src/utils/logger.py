@@ -43,13 +43,14 @@ def get_logger(
     """
     if not name or not str(name).strip():
         name = "AFS-VFM"
+    eff_level = logging.INFO if level is None else level
     logger = logging.getLogger(str(name).strip())
-    logger.setLevel(level)
+    logger.setLevel(eff_level)
 
     # Avoid adding duplicate handlers if logger was already created
     if not logger.handlers:
         handler = logging.StreamHandler(stream or sys.stdout)
-        handler.setLevel(level)
+        handler.setLevel(eff_level)
         formatter = logging.Formatter(
             fmt="[%(asctime)s] [%(name)s] [%(levelname)s] %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
@@ -82,7 +83,7 @@ class BenchmarkTimer:
         logger: Optional[logging.Logger] = None,
         log_level: int = logging.INFO,
     ) -> None:
-        self.task_name = str(task_name).strip() if task_name and str(task_name).strip() else "Task"
+        self.task_name = task_name
         self.logger = logger
         self.log_level = log_level
         self._start_time: float = 0.0
