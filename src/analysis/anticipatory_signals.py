@@ -389,6 +389,8 @@ def compute_predictability(
     models: Optional[Sequence[str]] = None,
 ) -> pd.DataFrame:
     """Compute lead time, signal-to-noise ratio, and AUROC for failure prediction."""
+    if merged is None or merged.empty or prefailure is None or prefailure.empty:
+        return pd.DataFrame()
     active_models = [m for m in (models or merged["model"].dropna().unique()) if m in merged["model"].values]
     print(f"\n  [Step 5] Computing predictability metrics across {len(active_models)} models ...")
 
