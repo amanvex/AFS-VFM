@@ -143,21 +143,25 @@ def fig1_robustness_heatmap() -> None:
 
     print("  [Fig 1] Robustness Heatmap ...")
     df = pd.read_csv(stats_path)
+    deg_cols = [d for d in DEG_ORDER if d in df["degradation"].unique()] or list(DEG_ORDER[:5])
+    model_rows = [m for m in ["dinov2", "clip", "detr"] if m in df["model"].unique()] or ["dinov2", "clip", "detr"]
     pivot = df.pivot(index="model", columns="degradation", values="survival_rate_pct")
-    pivot = pivot.reindex(index=["dinov2", "clip", "detr"], columns=DEG_ORDER)
+    pivot = pivot.reindex(index=model_rows, columns=deg_cols)
 
-    fig, ax = plt.subplots(figsize=(10, 4))
+    fig, ax = plt.subplots(figsize=(max(10, len(deg_cols) * 1.4), 4))
     data = pivot.values
     im = ax.imshow(data, cmap="RdYlGn", aspect="auto", vmin=0, vmax=60)
 
-    ax.set_xticks(range(5))
-    ax.set_xticklabels([DEG_LABELS[d] for d in DEG_ORDER], fontsize=12)
-    ax.set_yticks(range(3))
-    ax.set_yticklabels(["DINOv2", "CLIP", "DETR"], fontsize=13, fontweight="bold")
+    ax.set_xticks(range(len(deg_cols)))
+    ax.set_xticklabels([DEG_LABELS.get(d, d) for d in deg_cols], fontsize=12)
+    ax.set_yticks(range(len(model_rows)))
+    ax.set_yticklabels([MODEL_LABELS.get(m, m.upper()) for m in model_rows], fontsize=13, fontweight="bold")
 
-    for i in range(3):
-        for j in range(5):
+    for i in range(len(model_rows)):
+        for j in range(len(deg_cols)):
             val = data[i, j]
+            if pd.isna(val):
+                continue
             color = "white" if val < 25 else "#0d1117"
             ax.text(j, i, f"{val:.1f}%", ha="center", va="center",
                     fontsize=14, fontweight="bold", color=color)
