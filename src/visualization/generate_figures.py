@@ -496,6 +496,8 @@ def fig7_ensemble_benefit():
 def fig8_failure_correlation():
     print("  [Fig 8] Failure Correlation ...")
     df = pd.read_csv(os.path.join(PHASE2D, "failure_correlation_matrix.csv"))
+    if df.empty:
+        return
     avg = df.groupby("model_pair")[["jaccard_similarity", "overlap_pct"]].mean()
 
     # Build 3x3 matrix
@@ -514,26 +516,28 @@ def fig8_failure_correlation():
             matrix[j, i] = val
 
     fig, ax = plt.subplots(figsize=(7, 6))
-    im = ax.imshow(matrix, cmap="YlOrRd", vmin=0.3, vmax=1.0)
+    try:
+        im = ax.imshow(matrix, cmap="YlOrRd", vmin=0.3, vmax=1.0)
 
-    ax.set_xticks(range(3))
-    ax.set_xticklabels(["DINOv2", "CLIP", "DETR"], fontsize=12, fontweight="bold")
-    ax.set_yticks(range(3))
-    ax.set_yticklabels(["DINOv2", "CLIP", "DETR"], fontsize=12, fontweight="bold")
+        ax.set_xticks(range(3))
+        ax.set_xticklabels(["DINOv2", "CLIP", "DETR"], fontsize=12, fontweight="bold")
+        ax.set_yticks(range(3))
+        ax.set_yticklabels(["DINOv2", "CLIP", "DETR"], fontsize=12, fontweight="bold")
 
-    for i in range(3):
-        for j in range(3):
-            color = "white" if matrix[i, j] > 0.7 else "#0d1117"
-            label = "1.00" if i == j else f"{matrix[i, j]:.3f}"
-            ax.text(j, i, label, ha="center", va="center",
-                    fontsize=14, fontweight="bold", color=color)
+        for i in range(3):
+            for j in range(3):
+                color = "white" if matrix[i, j] > 0.7 else "#0d1117"
+                label = "1.00" if i == j else f"{matrix[i, j]:.3f}"
+                ax.text(j, i, label, ha="center", va="center",
+                        fontsize=14, fontweight="bold", color=color)
 
-    cbar = plt.colorbar(im, ax=ax, shrink=0.8)
-    cbar.set_label("Jaccard Similarity", fontsize=11)
-    ax.set_title("Failure Correlation Between Models", fontsize=14, pad=12)
-    fig.tight_layout()
-    fig.savefig(os.path.join(FIG_DIR, "fig8_failure_correlation.png"))
-    plt.close(fig)
+        cbar = plt.colorbar(im, ax=ax, shrink=0.8)
+        cbar.set_label("Jaccard Similarity", fontsize=11)
+        ax.set_title("Failure Correlation Between Models", fontsize=14, pad=12)
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIG_DIR, "fig8_failure_correlation.png"))
+    finally:
+        plt.close(fig)
 
 
 # ═══════════════════════════════════════════════════════════════════════
