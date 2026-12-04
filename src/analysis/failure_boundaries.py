@@ -145,6 +145,8 @@ def compute_failure_statistics(
     boundaries: pd.DataFrame, models: Optional[Sequence[str]] = None
 ) -> pd.DataFrame:
     """Compute failure stats for each (model x degradation) group."""
+    if boundaries is None or boundaries.empty:
+        return pd.DataFrame()
     active_models = discover_models(boundaries, models)
     print(f"\n  [Step 2] Computing failure statistics for {len(active_models)} models ...")
     records = []
