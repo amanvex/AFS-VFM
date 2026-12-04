@@ -191,6 +191,8 @@ class SeverityScheduler:
         """
         if num_frames < 1:
             raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        if not (np.isfinite(pre_shock) and np.isfinite(post_shock)):
+            raise ValueError(f"pre_shock and post_shock must be finite, got ({pre_shock}, {post_shock})")
         if num_frames == 1:
             return np.clip(np.array([post_shock], dtype=np.float64), 0.0, 1.0)
         if shock_frame is None:
