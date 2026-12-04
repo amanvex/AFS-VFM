@@ -184,7 +184,8 @@ def build_classifier(classifier_type: str, random_state: int = 42) -> Pipeline:
     """
     Factory function for competitive early warning classifiers.
     """
-    if classifier_type == "logistic_regression":
+    ctype = str(classifier_type or "").lower().strip()
+    if ctype == "logistic_regression":
         return Pipeline([
             ("scaler", StandardScaler()),
             ("clf", LogisticRegression(
@@ -195,7 +196,7 @@ def build_classifier(classifier_type: str, random_state: int = 42) -> Pipeline:
             )),
         ])
 
-    elif classifier_type == "gradient_boosting":
+    elif ctype == "gradient_boosting":
         return Pipeline([
             ("clf", HistGradientBoostingClassifier(
                 max_iter=80,
@@ -206,7 +207,7 @@ def build_classifier(classifier_type: str, random_state: int = 42) -> Pipeline:
             )),
         ])
 
-    elif classifier_type == "random_forest":
+    elif ctype == "random_forest":
         return Pipeline([
             ("clf", RandomForestClassifier(
                 n_estimators=40,
@@ -218,7 +219,7 @@ def build_classifier(classifier_type: str, random_state: int = 42) -> Pipeline:
             )),
         ])
 
-    elif classifier_type == "mlp":
+    elif ctype == "mlp":
         return Pipeline([
             ("scaler", StandardScaler()),
             ("clf", MLPClassifier(
