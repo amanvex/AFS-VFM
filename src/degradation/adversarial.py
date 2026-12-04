@@ -289,7 +289,7 @@ class AdversarialAttacker:
         h, w = base_arr.shape[:2]
         frames = np.empty((num_frames, h, w, 3), dtype=np.uint8)
 
-        attack_key = attack_type.lower().strip()
+        attack_key = str(attack_type or "").lower().strip()
         if attack_key not in ("pgd", "fgsm"):
             raise ValueError(
                 f"Unsupported attack_type '{attack_type}'. Expected one of: 'pgd', 'fgsm'."
