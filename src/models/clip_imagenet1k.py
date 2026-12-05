@@ -286,7 +286,10 @@ def build_imagenet1k_text_features(
         (text_features of shape (1000, embed_dim), logit_scale, logit_bias)
     """
     device = device or next(model.parameters()).device
-    classes = classes or IMAGENET_1K_CLASSES
+    if classes is None:
+        classes = IMAGENET_1K_CLASSES
+    if not classes:
+        raise ValueError("classes cannot be empty")
     templates = templates or CANONICAL_ENSEMBLE_TEMPLATES
 
     model.eval()
