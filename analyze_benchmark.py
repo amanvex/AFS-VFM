@@ -85,7 +85,7 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
         col = f"{m}_failure"
         if col in df.columns:
             # Handle booleans or string booleans
-            failures = (df[col] == True) | (df[col].astype(str).str.lower() == "true")
+            failures = (df[col] == True) | (df[col].astype(str).str.strip().str.lower() == "true")
             rate = (failures.sum() / len(df) * 100) if len(df) > 0 else 0.0
             p(f"  {m.upper():14s}: {rate:5.1f}% overall failure rate ({failures.sum():,} / {len(df):,})")
         else:
@@ -105,7 +105,7 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
             for m in active_models:
                 col = f"{m}_failure"
                 if col in sub.columns and len(sub) > 0:
-                    failures = (sub[col] == True) | (sub[col].astype(str).str.lower() == "true")
+                    failures = (sub[col] == True) | (sub[col].astype(str).str.strip().str.lower() == "true")
                     r = failures.sum() / len(sub) * 100
                     row_str += f"{r:11.1f}%"
                 else:
@@ -132,7 +132,7 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
             for m in active_models:
                 col = f"{m}_failure"
                 if col in sub.columns and len(sub) > 0:
-                    failures = (sub[col] == True) | (sub[col].astype(str).str.lower() == "true")
+                    failures = (sub[col] == True) | (sub[col].astype(str).str.strip().str.lower() == "true")
                     r = failures.sum() / len(sub) * 100
                     row_str += f"{r:11.1f}%"
                 else:
@@ -149,7 +149,7 @@ def analyze_benchmark(input_path: str = None, save_report: str = None, models: l
                 fail_col = f"{m}_failure"
                 pred_col = f"{m}_prediction"
                 if fail_col in scale100.columns and pred_col in scale100.columns:
-                    failed = scale100[(scale100[fail_col] == True) | (scale100[fail_col].astype(str).str.lower() == "true")]
+                    failed = scale100[(scale100[fail_col] == True) | (scale100[fail_col].astype(str).str.strip().str.lower() == "true")]
                     if failed.empty:
                         p(f"  {m.upper():12s} top hallucinations: None (0 failures)")
                     else:
