@@ -199,6 +199,8 @@ class SignalExtractor:
            Activated when evaluator is provided, or candidate_labels is None, 'imagenet1k', or empty.
         2. Arbitrary custom candidate labels list (legacy / specialized subsets).
         """
+        if frame_pil is None:
+            raise ValueError("Input frame_pil cannot be None")
         # Mode 1: 1,000-class ImageNet evaluation
         if evaluator is not None or candidate_labels in (None, "imagenet1k", "1000", []):
             if evaluator is None:
