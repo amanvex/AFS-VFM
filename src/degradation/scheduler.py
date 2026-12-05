@@ -245,7 +245,9 @@ class SeverityScheduler:
 
         t = np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
-        if isinstance(base, str):
+        if base is None:
+            base_curve = t
+        elif isinstance(base, str):
             base_lower = base.lower().strip()
             if base_lower == "linear":
                 base_curve = t
