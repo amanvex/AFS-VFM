@@ -187,6 +187,9 @@ class TemporalFeatureExtractor:
         if group_cols is None:
             available_groups = [c for c in ["image", "degradation", "model"] if c in df.columns]
             group_cols = available_groups if available_groups else ["image"]
+        group_cols = [c for c in group_cols if c in df.columns]
+        if not group_cols:
+            raise ValueError("DataFrame must contain at least one grouping column (e.g. 'image')")
 
         sort_by = [c for c in group_cols if c in df.columns]
         if sort_col in df.columns:
