@@ -30,6 +30,8 @@ def motion_blur(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None:
         raise ValueError("Input image cannot be None")
+    if not np.isfinite(severity):
+        raise ValueError(f"severity must be finite, got {severity}")
     # Clamp severity to valid [0, 1] range for safety
     severity = float(np.clip(severity, 0.0, 1.0))
 
