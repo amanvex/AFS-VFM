@@ -183,6 +183,8 @@ class ImageNet1KZeroShotEvaluator:
             prediction_entropy, top5_labels, top5_confs, full_probs, and full_logits.
         """
         # Format input tensor
+        if image_embedding is None:
+            raise ValueError("image_embedding cannot be None")
         if not isinstance(image_embedding, (torch.Tensor, np.ndarray)):
             image_embedding = extract_embedding_tensor(image_embedding)
 
