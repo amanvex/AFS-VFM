@@ -103,7 +103,7 @@ class FailurePredictor:
                 signal_details: per-signal breakdown
                 recommendation: str
         """
-        model = model_name.lower().strip()
+        model = str(model_name or "").lower().strip()
         if signals_dict is None:
             signals_dict = {}
 
