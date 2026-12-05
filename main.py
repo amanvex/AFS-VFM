@@ -104,6 +104,8 @@ def collect_images(pilot: bool = False) -> list[str]:
 
 def infer_dinov2(model, processor, frame, device) -> str:
     """Run DINOv2 classification on a single frame and return the label."""
+    if frame is None:
+        raise ValueError("Input frame cannot be None")
     inputs = processor(images=frame, return_tensors="pt").to(device)
     with torch.no_grad():
         outputs = model(**inputs)
