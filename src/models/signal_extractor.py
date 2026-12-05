@@ -156,8 +156,8 @@ class SignalExtractor:
             image_embedding = outputs.image_embeds[0].cpu().numpy()
             logits_per_image = outputs.logits_per_image[0]  # (n_labels,)
 
-        probs = F.softmax(logits_per_image, dim=-1).cpu().numpy()
-        raw_logits = logits_per_image.cpu().numpy()
+        probs = np.atleast_1d(F.softmax(logits_per_image, dim=-1).cpu().numpy())
+        raw_logits = np.atleast_1d(logits_per_image.cpu().numpy())
 
         sorted_idx = np.argsort(probs)[::-1]
         top1_conf = float(probs[sorted_idx[0]])
