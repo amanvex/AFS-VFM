@@ -25,6 +25,8 @@ def discover_models(df: pd.DataFrame, specified_models: list = None) -> list:
     """Discover evaluated models by inspecting failure columns."""
     if specified_models:
         return [m.lower() for m in specified_models]
+    if df is None or df.empty:
+        return ["dinov2", "clip", "detr"]
     found = [col[:-8] for col in df.columns if col.endswith("_failure")]
     return sorted(found) if found else ["dinov2", "clip", "detr"]
 
