@@ -105,6 +105,7 @@ def learn_thresholds():
             }
 
     # Save
+    os.makedirs(OUT_DIR, exist_ok=True)
     out_path = os.path.join(OUT_DIR, "thresholds.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(thresholds, f, indent=2)
