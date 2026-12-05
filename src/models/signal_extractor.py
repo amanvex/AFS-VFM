@@ -20,8 +20,13 @@ from PIL import Image
 class SignalExtractor:
     """Extracts internal signals from vision foundation models."""
 
-    def __init__(self, device: torch.device):
-        self.device = device
+    def __init__(self, device: Optional[Union[str, torch.device]] = None):
+        if isinstance(device, str) and device.strip():
+            self.device = torch.device(device.strip())
+        elif device is not None and not isinstance(device, str):
+            self.device = device
+        else:
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # ================================================================
     # DINOv2
