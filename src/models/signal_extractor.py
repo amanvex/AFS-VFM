@@ -230,8 +230,8 @@ class SignalExtractor:
 
             logits_per_image = outputs.logits_per_image[0]  # (n_labels,)
 
-        probs = torch.sigmoid(logits_per_image).cpu().numpy()
-        raw_logits = logits_per_image.cpu().numpy()
+        probs = np.atleast_1d(torch.sigmoid(logits_per_image).cpu().numpy())
+        raw_logits = np.atleast_1d(logits_per_image.cpu().numpy())
 
         sorted_idx = np.argsort(probs)[::-1]
         top1_conf = float(probs[sorted_idx[0]])
