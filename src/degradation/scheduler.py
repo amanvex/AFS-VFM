@@ -141,6 +141,8 @@ class SeverityScheduler:
             return np.array([0.0], dtype=np.float64)
         if not np.isfinite(gamma):
             raise ValueError(f"gamma must be finite, got {gamma}")
+        if not np.isfinite(gamma):
+            raise ValueError(f"gamma must be finite, got {gamma}")
         if abs(gamma) < 1e-6:
             return np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
 
