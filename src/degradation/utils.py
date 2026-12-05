@@ -81,8 +81,8 @@ def ensure_dimensions(image: np.ndarray, target_h: int, target_w: int) -> np.nda
     Returns:
         NumPy array of shape (target_h, target_w, 3) with dtype uint8.
     """
-    if image is None:
-        raise ValueError("Input image cannot be None")
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Input image cannot be None or empty")
     target_h, target_w = int(target_h), int(target_w)
     if target_h <= 0 or target_w <= 0:
         raise ValueError(f"target_h and target_w must be > 0, got ({target_h}, {target_w})")
