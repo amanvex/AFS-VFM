@@ -290,7 +290,10 @@ def build_imagenet1k_text_features(
         classes = IMAGENET_1K_CLASSES
     if not classes:
         raise ValueError("classes cannot be empty")
-    templates = templates or CANONICAL_ENSEMBLE_TEMPLATES
+    if templates is None:
+        templates = CANONICAL_ENSEMBLE_TEMPLATES
+    if not templates:
+        raise ValueError("templates cannot be empty")
 
     model.eval()
     clean_classes = [get_clean_label(c) for c in classes]
