@@ -158,6 +158,8 @@ def infer_siglip(model, processor, frame, device, labels: list = None, evaluator
 
 def infer_detr(model, processor, frame, device) -> str:
     """Run DETR object detection and return the top-confidence class label."""
+    if frame is None:
+        raise ValueError("Input frame cannot be None")
     inputs = processor(images=frame, return_tensors="pt").to(device)
     with torch.no_grad():
         outputs = model(**inputs)
