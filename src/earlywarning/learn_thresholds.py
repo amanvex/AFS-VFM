@@ -53,7 +53,14 @@ def learn_thresholds():
         print("  ERROR: merged_signals_boundaries.csv not found")
         return {}
 
-    df = pd.read_csv(merged_path)
+    try:
+        df = pd.read_csv(merged_path)
+    except (pd.errors.EmptyDataError, OSError) as exc:
+        print(f"  ERROR: Failed to read {merged_path}: {exc}")
+        return {}
+    if df.empty or "model" not in df.columns:
+        print("  ERROR: merged_signals_boundaries.csv has no valid rows")
+        return {}
 
     # The merged file has columns: image, degradation, frame, model,
     # top1_confidence, logit_margin, cosine_sim, first_failure_frame, survived, etc.
