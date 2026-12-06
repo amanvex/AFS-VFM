@@ -185,6 +185,8 @@ def lighting(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None:
         raise ValueError("Input image cannot be None")
+    if not np.isfinite(severity):
+        raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
         return image.copy()
     severity = min(1.0, float(severity))
