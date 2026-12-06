@@ -11,6 +11,7 @@ Usage:
 """
 
 import os
+import sys
 import glob
 import argparse
 import pandas as pd
@@ -109,10 +110,11 @@ if __name__ == "__main__":
     parser.add_argument("--dedup", action="store_true", help="Deduplicate rows based on (image, degradation, frame)")
     args = parser.parse_args()
 
-    merge_csvs(
+    ok = merge_csvs(
         files=args.files,
         pattern=args.pattern,
         input_dir=args.input_dir,
         output_path=args.output,
         dedup=args.dedup,
     )
+    sys.exit(0 if ok else 1)
