@@ -115,6 +115,8 @@ def infer_dinov2(model, processor, frame, device) -> str:
 
 def infer_clip(model, processor, frame, device, labels: list = None, evaluator = None) -> str:
     """Run CLIP zero-shot classification and return the best label."""
+    if frame is None:
+        raise ValueError("Input frame cannot be None")
     if evaluator is not None:
         inputs = processor(images=frame, return_tensors="pt").to(device)
         with torch.no_grad():
