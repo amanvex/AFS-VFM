@@ -57,6 +57,8 @@ def discover_models(
     """Dynamically discover models present in boundaries and signals DataFrames."""
     if models is not None and len(models) > 0:
         return list(models)
+    if boundaries is None or signals is None:
+        return list(DEFAULT_MODELS)
 
     boundary_models = set(boundaries["model"].dropna().unique()) if "model" in boundaries.columns else set()
     discovered = []
