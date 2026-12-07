@@ -56,8 +56,8 @@ class LearnedFailurePredictor:
         self.feature_names = list(feature_names) if feature_names else list(CORE_FEATURE_NAMES)
         self.model_name = model_name
         self.classifier_type = classifier_type
-        self.warn_threshold = warn_threshold
-        self.crit_threshold = crit_threshold
+        self.warn_threshold = float(np.clip(warn_threshold, 0.0, 1.0))
+        self.crit_threshold = float(np.clip(crit_threshold, 0.0, 1.0))
         self.extractor = TemporalFeatureExtractor()
 
     def reset(self) -> None:
