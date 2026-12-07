@@ -135,7 +135,7 @@ def format_metric_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -
         return ""
 
     headers = [str(h) for h in headers]
-    str_rows = [[str(cell) for cell in row] for row in rows]
+    str_rows = [[str(cell) for cell in row] for row in (rows or [])]
     col_widths = [len(h) for h in headers]
 
     for row in str_rows:
