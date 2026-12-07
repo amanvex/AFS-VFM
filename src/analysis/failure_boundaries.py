@@ -43,6 +43,8 @@ def discover_models(df: pd.DataFrame, models: Optional[Sequence[str]] = None) ->
     """Dynamically discover models present in a benchmark or boundaries DataFrame."""
     if models is not None and len(models) > 0:
         return list(models)
+    if df is None or df.empty:
+        return list(DEFAULT_MODELS)
 
     discovered = []
     # Check for '{model}_failure' pattern in columns
