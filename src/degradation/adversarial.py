@@ -140,6 +140,8 @@ class AdversarialAttacker:
 
         Maximizes: 1.0 - cos_sim(f(x), f(x + delta)) with single gradient step.
         """
+        if not np.isfinite(severity):
+            raise ValueError(f"severity must be finite, got {severity}")
         if severity <= 0.0:
             return np.asarray(image) if isinstance(image, np.ndarray) else np.array(image)
         severity = min(1.0, float(severity))
