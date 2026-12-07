@@ -161,6 +161,8 @@ class ImageNet1KZeroShotEvaluator:
 
     def to(self, device: torch.device) -> "ImageNet1KZeroShotEvaluator":
         """Move evaluator tensors to specified device."""
+        if device is None:
+            raise ValueError("device cannot be None")
         self.device = device
         self.text_features = self.text_features.to(device)
         return self
