@@ -49,6 +49,8 @@ def discover_models(boundaries: pd.DataFrame, specified_models: list = None) -> 
     """Discover available models from failure boundaries or fallback to specified/default list."""
     if specified_models:
         return [str(m).lower() for m in specified_models]
+    if boundaries is None or boundaries.empty:
+        return list(MODELS)
     if "model" in boundaries.columns:
         found = [str(m).lower() for m in boundaries["model"].dropna().unique()]
         if found:
