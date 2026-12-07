@@ -197,6 +197,10 @@ class ImageNet1KZeroShotEvaluator:
 
         if img_tensor.dim() == 1:
             img_tensor = img_tensor.unsqueeze(0)  # (1, d)
+        if img_tensor.numel() == 0 or img_tensor.shape[-1] != self.text_features.shape[-1]:
+            raise ValueError(
+                f"Expected image embedding dim {self.text_features.shape[-1]}, got {tuple(img_tensor.shape)}"
+            )
 
         # L2 normalize image feature
         img_norm = F.normalize(img_tensor, p=2, dim=-1)
