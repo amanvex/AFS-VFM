@@ -129,6 +129,8 @@ def infer_clip(model, processor, frame, device, labels: list = None, evaluator =
         res = evaluator.evaluate(feat)
         return res["prediction"]
 
+    if not labels:
+        raise ValueError("labels cannot be empty when evaluator is None")
     inputs = processor(text=labels, images=frame, return_tensors="pt", padding=True).to(device)
     with torch.no_grad():
         outputs = model(**inputs)
