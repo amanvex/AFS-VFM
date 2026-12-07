@@ -191,6 +191,8 @@ class AdversarialAttacker:
         Iteratively ascends the feature drift loss and projects back into
         the L-infinity epsilon ball: ||delta||_inf <= eps(s).
         """
+        if not np.isfinite(severity):
+            raise ValueError(f"severity must be finite, got {severity}")
         if severity <= 0.0:
             return np.asarray(image) if isinstance(image, np.ndarray) else np.array(image)
         severity = min(1.0, float(severity))
