@@ -32,7 +32,7 @@ class FailurePredictor:
         mode: str = "heuristic",
         models_dir: Optional[str] = None,
     ) -> None:
-        self.mode = mode.lower().strip()
+        self.mode = str(mode or "").lower().strip()
         if self.mode not in ("heuristic", "learned", "hybrid"):
             raise ValueError(
                 f"Unknown mode '{mode}'. Expected one of: 'heuristic', 'learned', 'hybrid'"
