@@ -33,8 +33,8 @@ class TemporalFeatureExtractor:
     Supports both batch DataFrame processing and online streaming evaluation.
     """
 
-    def __init__(self, window_size: int = 3) -> None:
-        self.window_size = max(1, int(window_size))
+    def __init__(self, window_size: Optional[int] = 3) -> None:
+        self.window_size = max(1, 3 if window_size is None else int(window_size))
         self.history: deque = deque(maxlen=max(self.window_size, 3))
         self.feature_names = list(CORE_FEATURE_NAMES)
 
