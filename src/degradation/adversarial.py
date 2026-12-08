@@ -142,6 +142,8 @@ class AdversarialAttacker:
 
         Maximizes: 1.0 - cos_sim(f(x), f(x + delta)) with single gradient step.
         """
+        if model is None:
+            raise ValueError("model cannot be None")
         if not np.isfinite(severity):
             raise ValueError(f"severity must be finite, got {severity}")
         if severity <= 0.0:
