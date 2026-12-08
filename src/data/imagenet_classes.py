@@ -1085,7 +1085,7 @@ def get_imagenet_classes(clean: bool = False) -> List[str]:
 
 def get_class_by_id(class_id: int, clean: bool = False) -> str:
     """Retrieve ImageNet-1K class label by integer ID [0-999] with boundary validation."""
-    if not isinstance(class_id, (int, float)) or int(class_id) < 0 or int(class_id) >= len(IMAGENET_1K_CLASSES):
+    if isinstance(class_id, bool) or not isinstance(class_id, (int, float)) or int(class_id) < 0 or int(class_id) >= len(IMAGENET_1K_CLASSES):
         raise IndexError(f"class_id must be within [0, {len(IMAGENET_1K_CLASSES) - 1}], got {class_id}")
     label = IMAGENET_1K_CLASSES[int(class_id)]
     return get_clean_label(label) if clean else label
