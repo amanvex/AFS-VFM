@@ -78,7 +78,7 @@ class LearnedFailurePredictor:
                 return 0.0
             return float(np.clip(1.0 - conf, 0.0, 1.0))
 
-        X = feature_vector.reshape(1, -1)
+        X = np.nan_to_num(feature_vector.reshape(1, -1), nan=0.0, posinf=0.0, neginf=0.0)
         if hasattr(self.classifier, "predict_proba"):
             probs = self.classifier.predict_proba(X)
             return float(np.clip(probs[0, 1], 0.0, 1.0))
