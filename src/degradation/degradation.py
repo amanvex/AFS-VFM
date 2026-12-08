@@ -184,8 +184,8 @@ class DegradationPipeline:
         ValueError
             If *degradation_type* or *schedule* is not recognised.
         """
-        if image is None:
-            raise ValueError("Input image cannot be None")
+        if image is None or getattr(image, "size", 0) == 0:
+            raise ValueError("Input image cannot be None or empty")
         eff_schedule = schedule if schedule is not None else self.schedule
         eff_params = schedule_params if schedule_params is not None else self.schedule_params
         eff_transform_params = transform_params if transform_params is not None else self.transform_params
