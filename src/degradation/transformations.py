@@ -96,8 +96,8 @@ def occlusion(
     np.ndarray
         Occluded RGB image with same shape and uint8 dtype.
     """
-    if image is None:
-        raise ValueError("Input image cannot be None")
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Input image cannot be None or empty")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
