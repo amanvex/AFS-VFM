@@ -29,6 +29,8 @@ def load_image(path: Union[str, Path]) -> np.ndarray:
         raise ValueError("Image path cannot be None or empty")
     if not os.path.exists(str(path)):
         raise FileNotFoundError(f"Image file does not exist: {path}")
+    if os.path.isdir(str(path)):
+        raise IsADirectoryError(f"Expected image file, got directory: {path}")
     image = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError(f"Failed to decode image from existing file (corrupted or unsupported): {path}")
