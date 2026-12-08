@@ -312,8 +312,8 @@ def fog_haze(image: np.ndarray, severity: float) -> np.ndarray:
     Returns:
         Hazy/foggy RGB uint8 image of the same shape.
     """
-    if image is None:
-        raise ValueError("Input image cannot be None")
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Input image cannot be None or empty")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
