@@ -378,7 +378,7 @@ class SignalExtractor:
             return 0.0
         norm_a = np.linalg.norm(vec_a)
         norm_b = np.linalg.norm(vec_b)
-        if norm_a == 0.0 or norm_b == 0.0 or np.isnan(norm_a) or np.isnan(norm_b):
+        if norm_a == 0.0 or norm_b == 0.0 or not np.isfinite(norm_a) or not np.isfinite(norm_b):
             return 0.0
         dot = np.dot(vec_a, vec_b)
         if np.isnan(dot):
