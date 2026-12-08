@@ -183,8 +183,8 @@ def lighting(image: np.ndarray, severity: float) -> np.ndarray:
     
     At severity 0, normal brightness. At severity 1, extremely dark.
     """
-    if image is None:
-        raise ValueError("Input image cannot be None")
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Input image cannot be None or empty")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
