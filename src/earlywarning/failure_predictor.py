@@ -37,7 +37,7 @@ class FailurePredictor:
             raise ValueError(
                 f"Unknown mode '{mode}'. Expected one of: 'heuristic', 'learned', 'hybrid'"
             )
-        if thresholds_path is None:
+        if thresholds_path is None or not str(thresholds_path).strip():
             thresholds_path = os.path.join(
                 os.path.dirname(os.path.abspath(__file__)), "thresholds.json"
             )
