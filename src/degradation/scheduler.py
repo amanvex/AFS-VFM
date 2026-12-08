@@ -270,6 +270,8 @@ class SeverityScheduler:
                 raise ValueError(
                     f"base array length ({len(base_curve)}) does not match num_frames ({num_frames})"
                 )
+            if not np.all(np.isfinite(base_curve)):
+                raise ValueError("base array must contain only finite values")
 
         oscillation = amplitude * np.sin(2.0 * np.pi * frequency * t + phase)
         return np.clip(base_curve + oscillation, 0.0, 1.0)
