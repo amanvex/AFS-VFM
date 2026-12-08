@@ -34,6 +34,8 @@ class SignalExtractor:
 
     def extract_dinov2(self, model, processor, frame_pil: Image.Image) -> dict:
         """Extract internal signals from DINOv2 for a single frame."""
+        if model is None or processor is None:
+            raise ValueError("model and processor cannot be None")
         if frame_pil is None:
             raise ValueError("Input frame_pil cannot be None")
         inputs = processor(images=frame_pil, return_tensors="pt").to(self.device)
