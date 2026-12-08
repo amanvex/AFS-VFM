@@ -102,7 +102,8 @@ class TemporalFeatureExtractor:
         Returns:
             1D numpy array of shape (len(CORE_FEATURE_NAMES),)
         """
-        base = self._extract_base_signals(signals, model_type=model_type)
+        eff_model_type = str(model_type or "classification").lower().strip()
+        base = self._extract_base_signals(signals, model_type=eff_model_type)
         self.history.append(base)
 
         conf = base["confidence"]
