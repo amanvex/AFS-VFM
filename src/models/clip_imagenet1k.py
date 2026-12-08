@@ -149,6 +149,8 @@ class ImageNet1KZeroShotEvaluator:
             self.logit_scale = float(logit_scale.detach().cpu().item())
         else:
             self.logit_scale = float(logit_scale)
+        if not np.isfinite(self.logit_scale) or self.logit_scale <= 0:
+            raise ValueError(f"logit_scale must be finite and > 0, got {self.logit_scale}")
 
         # Bias factor (SigLIP only)
         if logit_bias is not None:
