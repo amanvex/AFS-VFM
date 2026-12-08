@@ -108,6 +108,8 @@ class AdversarialAttacker:
         """Convert input PIL or NumPy RGB image to (1, 3, H, W) float tensor in [0.0, 1.0]."""
         if image is None:
             raise ValueError("Input image cannot be None")
+        if isinstance(image, np.ndarray) and image.size == 0:
+            raise ValueError("Input image cannot be empty")
         if isinstance(image, Image.Image):
             arr = np.array(image.convert("RGB"))
         else:
