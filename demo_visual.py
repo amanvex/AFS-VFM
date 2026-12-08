@@ -103,10 +103,13 @@ def create_synthetic_image(path: str) -> None:
 
 def add_label(image: np.ndarray, text: str) -> np.ndarray:
     """Add a labeled badge to the top-left of an image frame."""
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Input image cannot be None or empty")
+    label_text = "" if text is None else str(text)
     result = image.copy()
     bgr = cv2.cvtColor(result, cv2.COLOR_RGB2BGR)
     cv2.rectangle(bgr, (0, 0), (160, 32), (0, 0, 0), -1)
-    cv2.putText(bgr, text, (6, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2, cv2.LINE_AA)
+    cv2.putText(bgr, label_text, (6, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2, cv2.LINE_AA)
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
