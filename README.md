@@ -20,7 +20,7 @@
 
 <br/>
 
-**150,000+ model inferences** · **5 foundation models** · **5 core degradations + adversarial & semantic suite** · **1,500 benchmark images**
+**1 Million+ model inferences** · **5 foundation models** · **5 core degradations + adversarial & semantic suite** · **10,000 benchmark images**
 
 </div>
 
