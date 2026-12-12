@@ -108,6 +108,8 @@ class FailurePredictor:
         model = str(model_name or "").lower().strip()
         if signals_dict is None:
             signals_dict = {}
+        elif not isinstance(signals_dict, dict):
+            raise TypeError(f"signals_dict must be a dict or None, got {type(signals_dict).__name__}")
 
         # If learned mode is enabled, evaluate multivariate machine learning classifier
         if self.mode in ("learned", "hybrid"):
