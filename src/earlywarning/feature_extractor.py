@@ -34,6 +34,8 @@ class TemporalFeatureExtractor:
     """
 
     def __init__(self, window_size: Optional[int] = 3) -> None:
+        if isinstance(window_size, bool):
+            raise ValueError(f"window_size must be an integer, got bool ({window_size!r})")
         self.window_size = max(1, 3 if window_size is None else int(window_size))
         self.history: deque = deque(maxlen=max(self.window_size, 3))
         self.feature_names = list(CORE_FEATURE_NAMES)
