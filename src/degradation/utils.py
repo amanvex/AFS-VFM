@@ -62,8 +62,10 @@ def save_image(path: Union[str, Path], image: np.ndarray) -> None:
         out_image = cv2.cvtColor(image, cv2.COLOR_RGBA2BGRA)
     elif image.ndim == 3 and image.shape[2] == 3:
         out_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-    else:
+    elif image.ndim == 3 and image.shape[2] == 1:
         out_image = image
+    else:
+        raise ValueError(f"Expected 2D grayscale or 3D 1/3/4-channel image, got shape {image.shape}")
 
     if not cv2.imwrite(str(path), out_image):
         raise IOError(f"Failed to write image to disk: {path}")
