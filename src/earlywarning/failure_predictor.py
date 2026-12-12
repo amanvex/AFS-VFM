@@ -73,7 +73,9 @@ class FailurePredictor:
         Optional[LearnedFailurePredictor]
             Loaded predictor instance if model bundle exists on disk, else None.
         """
-        model = model_name.lower().strip()
+        model = str(model_name or "").lower().strip()
+        if not model:
+            return None
         if model in self._learned_predictors:
             return self._learned_predictors[model]
 
