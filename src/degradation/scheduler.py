@@ -42,6 +42,16 @@ class SeverityScheduler:
         "oscillatory",
     )
 
+    @staticmethod
+    def _validate_num_frames(num_frames: int) -> int:
+        """Validate that num_frames is a non-boolean integer >= 1."""
+        if isinstance(num_frames, bool) or not isinstance(num_frames, (int, np.integer)):
+            raise ValueError(f"num_frames must be an integer >= 1, got {num_frames!r}")
+        frames = int(num_frames)
+        if frames < 1:
+            raise ValueError(f"num_frames must be >= 1, got {frames}")
+        return frames
+
     @classmethod
     def get_schedule(
         cls,
@@ -71,8 +81,7 @@ class SeverityScheduler:
             1D array of float64 values with shape ``(num_frames,)``,
             bounded strictly in [0.0, 1.0].
         """
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if not isinstance(schedule, str) or not schedule.strip():
             raise ValueError(
                 f"schedule must be a non-empty string, got {schedule!r}. "
@@ -119,8 +128,7 @@ class SeverityScheduler:
     @staticmethod
     def linear(num_frames: int) -> np.ndarray:
         """Linear ramp from 0.0 to 1.0."""
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
         return np.linspace(0.0, 1.0, num_frames, dtype=np.float64)
@@ -135,8 +143,7 @@ class SeverityScheduler:
         As gamma -> 0, curve approaches linear.
         For gamma > 0 (e.g. 3.0), curve stays mild initially and accelerates rapidly.
         """
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
         if not np.isfinite(gamma):
@@ -156,8 +163,7 @@ class SeverityScheduler:
         s(t) = ln(1 + beta * t) / ln(1 + beta)
         where t in [0, 1].
         """
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
         if not np.isfinite(beta) or beta <= 0:
@@ -189,8 +195,7 @@ class SeverityScheduler:
         post_shock : float
             Severity at and after shock frame (default 0.85).
         """
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if not (np.isfinite(pre_shock) and np.isfinite(post_shock)):
             raise ValueError(f"pre_shock and post_shock must be finite, got ({pre_shock}, {post_shock})")
         if num_frames == 1:
@@ -231,8 +236,7 @@ class SeverityScheduler:
         base : str or sequence of floats
             Base progression: 'linear', 'constant', or custom array.
         """
-        if num_frames < 1:
-            raise ValueError(f"num_frames must be >= 1, got {num_frames}")
+        num_frames = SeverityScheduler._validate_num_frames(num_frames)
         if num_frames == 1:
             return np.array([0.0], dtype=np.float64)
 
