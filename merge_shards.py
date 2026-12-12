@@ -57,9 +57,11 @@ def merge_and_validate_shards(
     if not output_path or not str(output_path).strip():
         raise ValueError("output_path cannot be None or empty")
     output_path = str(output_path).strip()
-    if expected_shards is not None and int(expected_shards) < 1:
-        raise ValueError(f"expected_shards must be >= 1 when specified, got {expected_shards}")
-    expected_frames_per_image = max(1, int(expected_frames_per_image))
+    if expected_shards is not None:
+        if isinstance(expected_shards, bool) or not isinstance(expected_shards, int) or expected_shards < 1:
+            raise ValueError(f"expected_shards must be an integer >= 1 when specified, got {expected_shards!r}")
+    if isinstance(expected_frames_per_image, bool) or not isinstance(expected_frames_per_image, int) or expected_frames_per_image < 1:
+        raise ValueError(f"expected_frames_per_image must be an integer >= 1, got {expected_frames_per_image!r}")
 
     print("=" * 72)
     print("  AFS-VFM Shard Merger & Data Integrity Verification Tool")
