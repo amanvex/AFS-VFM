@@ -217,10 +217,20 @@ class TemporalFeatureExtractor:
         cos_series = data["cosine_sim"].fillna(1.0) if "cosine_sim" in data.columns else pd.Series(1.0, index=data.index)
         l2_series = data["l2_distance"].fillna(0.0) if "l2_distance" in data.columns else pd.Series(0.0, index=data.index)
 
-        data["confidence"] = conf_series.astype(float)
-        data["margin"] = margin_series.astype(float)
-        data["cosine_sim"] = cos_series.astype(float)
-        data["l2_distance"] = l2_series.astype(float)
+        conf_arr = pd.to_numeric(conf_series, errors="coerce").to_numpy(dtype=np.float64)
+        conf_arr = np.where(np.isfinite(conf_arr), conf_arr, 0.5)
+        data["confidence"] = np.clip(conf_arr, 0.0, 1.0)
+
+        margin_arr = pd.to_numeric(margin_series, errors="coerce").to_numpy(dtype=np.float64)
+        data["margin"] = np.where(np.isfinite(margin_arr), margin_arr, 0.0)
+
+        cos_arr = pd.to_numeric(cos_series, errors="coerce").to_numpy(dtype=np.float64)
+        cos_arr = np.where(np.isfinite(cos_arr), cos_arr, 1.0)
+        data["cosine_sim"] = np.clip(cos_arr, -1.0, 1.0)
+
+        l2_arr = pd.to_numeric(l2_series, errors="coerce").to_numpy(dtype=np.float64)
+        l2_arr = np.where(np.isfinite(l2_arr), l2_arr, 0.0)
+        data["l2_distance"] = np.maximum(0.0, l2_arr)
 
         grouped = data.groupby(group_cols, sort=False)
 
