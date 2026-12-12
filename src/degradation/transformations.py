@@ -103,6 +103,8 @@ def occlusion(
     if severity <= 0.0:
         return image.copy()
     severity = min(1.0, float(severity))
+    if not np.isfinite(alpha):
+        raise ValueError(f"alpha must be finite, got {alpha}")
     alpha = float(np.clip(alpha, 0.0, 1.0))
 
     h, w = image.shape[:2]
