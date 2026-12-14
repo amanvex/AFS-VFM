@@ -217,11 +217,34 @@ def run_shard(
     return shard_csv
 
 
+def load_or_scan_manifest(
+    manifest_path: Optional[str],
+    coco_dir: str,
+    imagenet_dir: str,
+) -> pd.DataFrame:
+    """Load (image, dataset) manifest CSV, or scan dataset directories if manifest is absent."""
+    if manifest_path and os.path.isfile(manifest_path):
+        return pd.read_csv(manifest_path, usecols=["image", "dataset"]).drop_duplicates()
+
+    rows: List[Dict[str, str]] = []
+    for folder, ds_name in ((coco_dir, "coco"), (imagenet_dir, "imagenet")):
+        if os.path.isdir(folder):
+            for fname in sorted(os.listdir(folder)):
+                if fname.lower().endswith((".jpg", ".jpeg", ".png")):
+                    rows.append({"image": fname, "dataset": ds_name})
+    if not rows:
+        raise FileNotFoundError(
+            f"Manifest not found ({manifest_path}) and no images found in {coco_dir} or {imagenet_dir}. "
+            "Run 'python download_dataset.py' first."
+        )
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Phase 2B resumable signal re-extraction across 10k benchmark shards")
-    parser.add_argument("--manifest", default="results/full_benchmark_10k.csv")
-    parser.add_argument("--coco-dir", default="data/coco")
-    parser.add_argument("--imagenet-dir", default="data/imagenet")
+    parser.add_argument("--manifest", default="src/data/manifest_10k.csv")
+    parser.add_argument("--coco-dir", default="data/coco_val")
+    parser.add_argument("--imagenet-dir", default="data/imagenet_val")
     parser.add_argument("--output-dir", default="results/phase2b_shards")
     parser.add_argument("--shard-idx", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=20)
@@ -229,7 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
-    manifest = pd.read_csv(args.manifest, usecols=["image", "dataset"]).drop_duplicates()
+    manifest = load_or_scan_manifest(args.manifest, args.coco_dir, args.imagenet_dir)
     run_shard(
         shard_idx=args.shard_idx,
         num_shards=args.num_shards,
