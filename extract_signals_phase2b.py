@@ -133,11 +133,20 @@ def run_shard(
 
     loader = VisionModelLoader()
     loaded = {m: loader.load_model(m) for m in models}
+    for m_name, (model_obj, _) in loaded.items():
+        if "dinov2" in m_name and hasattr(model_obj, "set_attn_implementation"):
+            try:
+                model_obj.set_attn_implementation("eager")
+            except Exception:
+                pass
     extractor = SignalExtractor(device=loader.device)
     pipeline = DegradationPipeline(num_frames=NUM_FRAMES, schedule="linear")
 
+    total_imgs = len(shard_imgs)
+    print(f"[START] Shard {shard_idx:03d}/{num_shards:03d}: {total_imgs} images ({expected_rows:,} target rows)", flush=True)
+
     rows: List[Dict[str, Any]] = []
-    for _, img_row in shard_imgs.iterrows():
+    for img_idx, (_, img_row) in enumerate(shard_imgs.iterrows(), start=1):
         img_name = img_row["image"]
         dataset = img_row["dataset"]
         img_path = _resolve_image_path(img_name, dataset, coco_dir, imagenet_dir)
@@ -198,6 +207,15 @@ def run_shard(
                         "ref_dep_l2_distance": l2_dist,
                         "ref_dep_top5_overlap": t5_ov,
                     })
+
+        if img_idx == 1 or img_idx % 5 == 0 or img_idx == total_imgs:
+            elapsed = time.perf_counter() - t_start
+            eta_min = ((elapsed / img_idx) * (total_imgs - img_idx)) / 60.0
+            print(
+                f"[Shard {shard_idx:03d}] {img_idx}/{total_imgs} images | "
+                f"{len(rows):,} rows | elapsed {elapsed / 60.0:.1f}m | ETA {eta_min:.1f}m",
+                flush=True,
+            )
 
     out_df = _cast_signal_dtypes(pd.DataFrame(rows))
     if len(out_df) != expected_rows:
