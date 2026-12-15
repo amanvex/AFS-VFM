@@ -397,7 +397,11 @@ class SignalExtractor:
         """Compute L2 distance with numerical sanity checks."""
         if vec_a is None or vec_b is None:
             return 0.0
-        diff = vec_a - vec_b
+        a = np.asarray(vec_a, dtype=np.float64).ravel()
+        b = np.asarray(vec_b, dtype=np.float64).ravel()
+        if a.size == 0 or a.shape != b.shape:
+            return 0.0
+        diff = a - b
         if not np.isfinite(diff).all():
             return 0.0
         return float(np.linalg.norm(diff))
