@@ -43,6 +43,8 @@ def get_logger(
     """
     if not name or not str(name).strip():
         name = "AFS-VFM"
+    if isinstance(level, bool):
+        raise ValueError(f"level must be a logging level int/str, not bool ({level!r})")
     eff_level = logging.INFO if level is None else level
     logger = logging.getLogger(str(name).strip())
     logger.setLevel(eff_level)
