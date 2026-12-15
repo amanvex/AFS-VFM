@@ -380,15 +380,19 @@ class SignalExtractor:
         """Compute cosine similarity with strict numerical stability guards against NaN."""
         if vec_a is None or vec_b is None:
             return 0.0
-        norm_a = np.linalg.norm(vec_a)
-        norm_b = np.linalg.norm(vec_b)
+        a = np.asarray(vec_a, dtype=np.float64).ravel()
+        b = np.asarray(vec_b, dtype=np.float64).ravel()
+        if a.size == 0 or a.shape != b.shape:
+            return 0.0
+        norm_a = np.linalg.norm(a)
+        norm_b = np.linalg.norm(b)
         if norm_a == 0.0 or norm_b == 0.0 or not np.isfinite(norm_a) or not np.isfinite(norm_b):
             return 0.0
-        dot = np.dot(vec_a, vec_b)
-        if np.isnan(dot):
+        dot = np.dot(a, b)
+        if not np.isfinite(dot):
             return 0.0
         sim = float(dot / (norm_a * norm_b + 1e-8))
-        if np.isnan(sim):
+        if not np.isfinite(sim):
             return 0.0
         return float(np.clip(sim, -1.0, 1.0))
 
