@@ -56,8 +56,16 @@ class LearnedFailurePredictor:
         self.feature_names = list(feature_names) if feature_names else list(CORE_FEATURE_NAMES)
         self.model_name = model_name
         self.classifier_type = classifier_type
+        if not (np.isfinite(warn_threshold) and np.isfinite(crit_threshold)):
+            raise ValueError(
+                f"warn_threshold and crit_threshold must be finite, got ({warn_threshold}, {crit_threshold})"
+            )
         self.warn_threshold = float(np.clip(warn_threshold, 0.0, 1.0))
         self.crit_threshold = float(np.clip(crit_threshold, 0.0, 1.0))
+        if self.warn_threshold > self.crit_threshold:
+            raise ValueError(
+                f"warn_threshold ({self.warn_threshold}) cannot exceed crit_threshold ({self.crit_threshold})"
+            )
         self.extractor = TemporalFeatureExtractor()
 
     def reset(self) -> None:
