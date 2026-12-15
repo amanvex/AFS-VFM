@@ -89,7 +89,12 @@ class LearnedFailurePredictor:
         X = np.nan_to_num(feature_vector.reshape(1, -1), nan=0.0, posinf=0.0, neginf=0.0)
         if hasattr(self.classifier, "predict_proba"):
             probs = self.classifier.predict_proba(X)
-            return float(np.clip(probs[0, 1], 0.0, 1.0))
+            if probs.shape[1] >= 2:
+                return float(np.clip(probs[0, 1], 0.0, 1.0))
+            classes = getattr(self.classifier, "classes_", None)
+            if classes is not None and len(classes) == 1 and int(classes[0]) == 1:
+                return float(np.clip(probs[0, 0], 0.0, 1.0))
+            return 0.0
         elif hasattr(self.classifier, "decision_function"):
             score = float(self.classifier.decision_function(X)[0])
             clipped_neg_score = float(np.clip(-score, -500.0, 500.0))
