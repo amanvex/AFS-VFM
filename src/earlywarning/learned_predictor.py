@@ -183,6 +183,8 @@ class LearnedFailurePredictor:
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Serialized predictor bundle not found: {filepath}")
         payload = joblib.load(filepath)
+        if not isinstance(payload, dict) or "classifier" not in payload or "feature_names" not in payload:
+            raise ValueError(f"Invalid predictor bundle schema in {filepath}")
         return cls(
             classifier=payload["classifier"],
             feature_names=payload["feature_names"],
