@@ -94,6 +94,9 @@ def build_failure_labels(
     coco_annotations: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Build prediction divergence, persistence (k=2, k=3), and ground-truth labels."""
+    for label, path_val in (("input_csv", input_csv), ("output_csv", output_csv), ("summary_json", summary_json)):
+        if not path_val or not isinstance(path_val, str) or not path_val.strip():
+            raise ValueError(f"{label} must be a non-empty file path string, got {path_val!r}")
     if not os.path.isfile(input_csv):
         raise FileNotFoundError(f"Input benchmark CSV not found: {input_csv}")
 
