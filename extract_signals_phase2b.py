@@ -60,6 +60,8 @@ FLOAT16_SIGNAL_COLS = [
 
 def set_deterministic_seed(seed: int) -> None:
     """Set Python, NumPy, and PyTorch random seeds for reproducibility."""
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError(f"seed must be a non-negative integer, got {seed!r}")
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
