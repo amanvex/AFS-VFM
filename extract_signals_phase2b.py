@@ -110,6 +110,10 @@ def run_shard(
     seed: int = 42,
 ) -> str:
     """Extract signals for a single shard with resume + row-count verification."""
+    if isinstance(num_shards, bool) or not isinstance(num_shards, int) or num_shards < 1:
+        raise ValueError(f"num_shards must be an integer >= 1, got {num_shards!r}")
+    if isinstance(shard_idx, bool) or not isinstance(shard_idx, int) or shard_idx < 0 or shard_idx >= num_shards:
+        raise ValueError(f"shard_idx must be within [0, {num_shards - 1}], got {shard_idx!r}")
     os.makedirs(output_dir, exist_ok=True)
     shard_csv = os.path.join(output_dir, f"shard_{shard_idx:03d}_of_{num_shards:03d}_signals.csv")
     meta_json = os.path.join(output_dir, f"shard_{shard_idx:03d}_of_{num_shards:03d}_meta.json")
