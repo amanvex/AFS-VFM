@@ -199,6 +199,7 @@ def build_failure_labels(
             "k3_vs_gt": _agreement_stats(df[k3_col], df[gt_col], gt_mask),
         }
 
+    os.makedirs(os.path.dirname(os.path.abspath(summary_json)), exist_ok=True)
     with open(summary_json, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
