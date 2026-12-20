@@ -58,6 +58,8 @@ def load_coco_category_map(annotations_path: Optional[str]) -> Dict[str, Set[str
 
 def _compute_persistence_flags(df: pd.DataFrame, col: str, k: int) -> pd.Series:
     """Return boolean Series: True at frame t when col has been True for k consecutive frames."""
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValueError(f"Persistence window k must be an integer >= 1, got {k!r}")
     vals = df[col].astype(np.int8)
     roll = vals.groupby([df["image"], df["degradation"]], sort=False).rolling(k, min_periods=k).sum()
     return (roll.reset_index(level=[0, 1], drop=True) == k).fillna(False).astype(bool)
