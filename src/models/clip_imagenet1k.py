@@ -72,8 +72,6 @@ def extract_embedding_tensor(features: Any) -> torch.Tensor:
     - In standard forward passes (model(**inputs)), output contains .text_embeds or .image_embeds.
     """
     if features is None:
-        raise ValueError("features cannot be None")
-    if features is None:
         raise ValueError("Input features cannot be None")
     if isinstance(features, torch.Tensor):
         return features
