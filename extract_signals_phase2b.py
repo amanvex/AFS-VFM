@@ -125,7 +125,8 @@ def run_shard(
 
     if os.path.isfile(shard_csv):
         try:
-            existing_rows = sum(1 for _ in open(shard_csv, "r", encoding="utf-8")) - 1
+            with open(shard_csv, "r", encoding="utf-8") as f:
+                existing_rows = sum(1 for _ in f) - 1
             if existing_rows == expected_rows:
                 print(f"[SKIP] Shard {shard_idx:03d}/{num_shards:03d} already complete ({expected_rows:,} rows).")
                 return shard_csv
