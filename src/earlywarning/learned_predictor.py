@@ -304,7 +304,13 @@ def evaluate_cross_validated_models(
     Train and evaluate 4 classifier paradigms using strict GroupKFold cross-validation
     to prevent data leakage across image trajectories.
     """
+    if isinstance(n_splits, bool) or not isinstance(n_splits, (int, np.integer)):
+        raise ValueError(f"n_splits must be an integer >= 2, got {n_splits!r}")
     features_df, feature_cols, _, _ = prepare_training_dataset(df)
+    if target_col not in features_df.columns or group_col not in features_df.columns:
+        raise ValueError(
+            f"Required columns ({target_col!r}, {group_col!r}) missing from features DataFrame"
+        )
 
     # Clean NaNs in features
     X = features_df[feature_cols].fillna(0.0).values
