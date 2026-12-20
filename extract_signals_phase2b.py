@@ -82,7 +82,13 @@ def get_environment_metadata(seed: int) -> Dict[str, Any]:
 
 
 def _resolve_image_path(image_name: str, dataset: str, coco_dir: str, imagenet_dir: str) -> str:
-    base_dir = coco_dir if dataset == "coco" else imagenet_dir
+    ds_key = str(dataset or "").strip().lower()
+    if ds_key == "coco":
+        base_dir = coco_dir
+    elif ds_key == "imagenet":
+        base_dir = imagenet_dir
+    else:
+        raise ValueError(f"Unsupported dataset '{dataset}'. Expected 'coco' or 'imagenet'.")
     return os.path.join(base_dir, image_name)
 
 
