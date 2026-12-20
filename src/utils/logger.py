@@ -85,9 +85,11 @@ class BenchmarkTimer:
         logger: Optional[logging.Logger] = None,
         log_level: int = logging.INFO,
     ) -> None:
+        if isinstance(log_level, bool):
+            raise ValueError(f"log_level must be a logging level int/str, not bool ({log_level!r})")
         self.task_name = str(task_name).strip() if task_name and str(task_name).strip() else "Task"
         self.logger = logger
-        self.log_level = log_level
+        self.log_level = logging.INFO if log_level is None else log_level
         self._start_time: float = 0.0
         self._end_time: float = 0.0
         self.elapsed_seconds: float = 0.0
