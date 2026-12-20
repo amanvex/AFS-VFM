@@ -345,7 +345,15 @@ def evaluate_cross_validated_models(
             pipeline = build_classifier(ctype)
             pipeline.fit(X_tr, y_tr)
 
-            probs = pipeline.predict_proba(X_te)[:, 1]
+            probs_arr = pipeline.predict_proba(X_te)
+            if probs_arr.shape[1] >= 2:
+                probs = probs_arr[:, 1]
+            else:
+                classes = getattr(pipeline, "classes_", None)
+                if classes is not None and len(classes) == 1 and int(classes[0]) == 1:
+                    probs = probs_arr[:, 0]
+                else:
+                    probs = np.zeros(len(X_te), dtype=np.float64)
             preds = (probs >= 0.5).astype(int)
 
             if len(np.unique(y_te)) > 1:
