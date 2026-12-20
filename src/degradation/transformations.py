@@ -30,6 +30,8 @@ def motion_blur(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     # Clamp severity to valid [0, 1] range for safety
@@ -98,6 +100,8 @@ def occlusion(
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -187,6 +191,8 @@ def lighting(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -213,6 +219,8 @@ def scale(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -243,6 +251,8 @@ def viewpoint(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -287,6 +297,8 @@ def gaussian_noise(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -316,6 +328,8 @@ def fog_haze(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
@@ -349,6 +363,8 @@ def contrast(image: np.ndarray, severity: float) -> np.ndarray:
     """
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Input image cannot be None or empty")
+    if image.ndim < 2:
+        raise ValueError(f"Expected 2D+ image array, got shape {image.shape}")
     if not np.isfinite(severity):
         raise ValueError(f"severity must be finite, got {severity}")
     if severity <= 0.0:
