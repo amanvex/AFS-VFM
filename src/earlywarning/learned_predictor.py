@@ -264,6 +264,8 @@ def prepare_training_dataset(
     """
     if df is None or df.empty:
         raise ValueError("Training DataFrame cannot be None or empty")
+    if isinstance(horizon, bool) or not isinstance(horizon, (int, np.integer)):
+        raise ValueError(f"horizon must be a non-negative integer, got {horizon!r}")
     horizon = max(0, int(horizon))
     # Augment with temporal kinematic features
     augmented = TemporalFeatureExtractor.extract_batch(df)
