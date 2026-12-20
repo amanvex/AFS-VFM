@@ -286,6 +286,8 @@ class AdversarialAttacker:
             raise ValueError("Input image cannot be None")
         if not isinstance(attack_type, str) or not attack_type.strip():
             raise ValueError(f"attack_type must be a non-empty string, got {attack_type!r}")
+        if not np.isfinite(max_eps):
+            raise ValueError(f"max_eps must be finite, got {max_eps}")
         max_eps = max(0.0, float(max_eps))
 
         sched_params = schedule_params or {}
@@ -295,6 +297,8 @@ class AdversarialAttacker:
             base_arr = np.array(image.convert("RGB"))
         else:
             base_arr = np.asarray(image, dtype=np.uint8)
+        if base_arr.size == 0 or base_arr.ndim < 2:
+            raise ValueError(f"Input image must be non-empty 2D+ array, got shape {base_arr.shape}")
 
         h, w = base_arr.shape[:2]
         frames = np.empty((num_frames, h, w, 3), dtype=np.uint8)
