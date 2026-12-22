@@ -44,7 +44,11 @@ def merge_phase2b_shards(
     dfs: List[pd.DataFrame] = []
     base_cols = None
     for fpath in shard_files:
+        if os.path.getsize(fpath) == 0:
+            raise ValueError(f"Empty zero-byte Phase 2B shard CSV encountered: {fpath}")
         df = pd.read_csv(fpath)
+        if df.empty:
+            raise ValueError(f"Phase 2B shard CSV contains zero data rows: {fpath}")
         if base_cols is None:
             base_cols = list(df.columns)
         elif list(df.columns) != base_cols:
