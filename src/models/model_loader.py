@@ -54,12 +54,14 @@ class VisionModelLoader:
     """
 
     def __init__(self, device: Optional[Union[str, torch.device]] = None) -> None:
-        if isinstance(device, torch.device):
-            self.device = device
-        elif device is not None and str(device).strip():
-            self.device = torch.device(str(device).strip())
-        else:
+        if device is None:
             self.device = get_device()
+        elif isinstance(device, torch.device):
+            self.device = device
+        elif isinstance(device, str):
+            self.device = torch.device(device.strip()) if device.strip() else get_device()
+        else:
+            raise TypeError(f"device must be None, str, or torch.device, got {type(device).__name__}")
         print(f"[ModelLoader] Using device: {self.device}")
 
     # ── DINOv2-Base (Image Classification) ──────────────────────────────
