@@ -104,8 +104,10 @@ def run_step2_analysis(
     n_boot_lt: int = 500,
 ) -> Dict[str, Any]:
     """Run Step 2 anticipatory signal AUROC, lead-time, and trajectory analysis."""
+    if not input_csv or not os.path.isfile(input_csv):
+        raise FileNotFoundError(f"Phase 2B merged CSV not found: {input_csv}")
     os.makedirs(output_dir, exist_ok=True)
-    df = pd.read_csv(input_csv)
+    df = pd.read_csv(input_csv, low_memory=False)
 
     # Sort deterministically
     df = df.sort_values(["model", "dataset", "image", "degradation", "frame"]).reset_index(drop=True)
