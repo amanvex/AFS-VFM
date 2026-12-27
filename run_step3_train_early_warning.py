@@ -256,27 +256,27 @@ def build_sklearn_model(name: str, seed: int = 42) -> Any:
             ("scaler", StandardScaler()),
             ("clf", SGDClassifier(
                 loss="log_loss", penalty="elasticnet", l1_ratio=0.5, alpha=1e-4,
-                max_iter=1000, tol=1e-3, class_weight="balanced", random_state=seed, verbose=0,
+                max_iter=1000, tol=1e-3, class_weight="balanced", random_state=seed,
             )),
         ])
         return CalibratedClassifierCV(base, method="sigmoid", cv=3)
     elif name == "hist_gradient_boosting":
         base = HistGradientBoostingClassifier(
             max_iter=120, learning_rate=0.06, min_samples_leaf=30,
-            class_weight="balanced", random_state=seed, verbose=1,
+            class_weight="balanced", random_state=seed,
         )
         return CalibratedClassifierCV(base, method="isotonic", cv=3)
     elif name == "random_forest":
         return RandomForestClassifier(
             n_estimators=50, max_depth=8, min_samples_leaf=30,
-            class_weight="balanced", random_state=seed, n_jobs=-1, verbose=1,
+            class_weight="balanced", random_state=seed, n_jobs=-1,
         )
     elif name == "calibrated_mlp":
         base = Pipeline([
             ("scaler", StandardScaler()),
             ("mlp", MLPClassifier(
                 hidden_layer_sizes=(64, 32), batch_size=1024, max_iter=60,
-                early_stopping=True, random_state=seed, verbose=True,
+                early_stopping=True, verbose=True, random_state=seed,
             )),
         ])
         return CalibratedClassifierCV(base, method="sigmoid", cv=3)
@@ -566,17 +566,20 @@ def run_step3(
 
     for model_name in ("dinov2", "clip", "detr"):
         print(f"\n================ STEP 3: {model_name.upper()} ================", flush=True)
-        print(f"  [{model_name}] Building causal features and sequences ...", flush=True)
         df_m = df_all[df_all["model"] == model_name].copy()
+        print(f"  [{model_name}] Building causal features for {len(df_m):,} rows...", flush=True)
         df_feat = build_causal_features(df_m)
         df_sub = prepare_strict_prefailure_subset(df_feat, failure_mode="divergence").reset_index(drop=True)
+        print(f"  [{model_name}] Pre-failure rows: {len(df_sub):,} (imminent positives: {int(df_sub['target_imminent'].sum()):,})", flush=True)
 
         # Align 5-frame causal sequences cleanly to df_sub rows
+        print(f"  [{model_name}] Building {SEQ_LEN}-frame causal sequences...", flush=True)
         seq_full = build_window_sequences(df_feat, seq_len=SEQ_LEN)
+        df_feat_pos = pd.Series(np.arange(len(df_feat)), index=df_feat.index)
+        # Re-map via (image, degradation, frame)
         key_idx = df_feat.set_index(["image", "degradation", "frame"]).index
         sub_keys = pd.MultiIndex.from_frame(df_sub[["image", "degradation", "frame"]])
         seq_sub = seq_full[key_idx.get_indexer(sub_keys)]
-        print(f"  [{model_name}] Pre-failure rows: {len(df_sub):,} | Evaluating 4 baselines ...", flush=True)
 
         # ------------------------------------------------------------------
         # 1. Outer 5-Fold StratifiedGroupKFold (all 10,000 images tested OOF)
@@ -602,6 +605,7 @@ def run_step3(
             "baseline_static_threshold": static_scores,
         }
 
+        print(f"  [{model_name}] Scoring 4 baselines...", flush=True)
         for b_name, b_scores in baseline_map.items():
             fold_aucs = [
                 float(roc_auc_score(y_all[te_idx], b_scores[te_idx]))
@@ -609,6 +613,7 @@ def run_step3(
                 if len(np.unique(y_all[te_idx])) > 1
             ]
             auc_pt, lo, hi = bootstrap_auc_ci(imgs_all, y_all, b_scores)
+            print(f"  [{model_name}] [baseline | {b_name}] OOF AUROC={auc_pt:.4f} [{lo:.4f}, {hi:.4f}]", flush=True)
             horizons = compute_horizon_aurocs(df_sub, b_scores)
             row = {
                 "vfm": model_name, "feature_set": "baseline", "classifier": b_name,
@@ -619,7 +624,6 @@ def run_step3(
                 "brier": None, "ece": None, **horizons,
             }
             nested_cv_rows.append(row)
-            print(f"  [{model_name}] [Baseline: {b_name}] OOF AUROC={auc_pt:.4f}", flush=True)
 
         # Evaluate ML models (Reference-Free & Full) via 5-Fold Outer CV
         oof_store: Dict[Tuple[str, str], np.ndarray] = {}
@@ -635,6 +639,7 @@ def run_step3(
                 far_acc: List[Dict[str, Any]] = []
 
                 for fold_i, (tr_idx, te_idx) in enumerate(folds):
+                    print(f"  [{model_name}] [{feat_label} | {ctype}] Training Fold {fold_i + 1}/{n_folds} ({len(tr_idx):,} train rows)...", flush=True)
                     clf = build_sklearn_model(ctype, seed=seed + fold_i)
                     clf.fit(X_all[tr_idx], y_all[tr_idx])
                     p_tr = clf.predict_proba(X_all[tr_idx])[:, 1]
@@ -743,6 +748,7 @@ def run_step3(
         # ------------------------------------------------------------------
         # 2. Cross-Dataset Domain Shift (ImageNet -> COCO and COCO -> ImageNet)
         # ------------------------------------------------------------------
+        print(f"  [{model_name}] Running Cross-Dataset Domain Shift (ImageNet <-> COCO)...", flush=True)
         X_rf = np.nan_to_num(df_sub[REF_FREE_FEATURES].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
         for src_ds, tgt_ds in (("imagenet", "coco"), ("coco", "imagenet")):
             s_mask = (df_sub["dataset"] == src_ds).to_numpy()
