@@ -313,7 +313,9 @@ def train_gru_model(
     loader = torch.utils.data.DataLoader(ds, batch_size=batch_size, shuffle=True)
 
     model.train()
-    for _ in range(epochs):
+    for ep in range(1, epochs + 1):
+        total_loss = 0.0
+        n_batches = 0
         for bx, by in loader:
             bx, by = bx.to(device), by.to(device)
             opt.zero_grad()
@@ -321,6 +323,9 @@ def train_gru_model(
             loss = loss_fn(logits, by)
             loss.backward()
             opt.step()
+            total_loss += float(loss.item())
+            n_batches += 1
+        print(f"    [GRU {device.type}] Epoch {ep}/{epochs} | loss={total_loss / max(1, n_batches):.4f}", flush=True)
 
     model.eval()
     return model, mean, std, device
@@ -634,8 +639,10 @@ def run_step3(
                     p_tr = clf.predict_proba(X_all[tr_idx])[:, 1]
                     p_te = clf.predict_proba(X_all[te_idx])[:, 1]
                     oof_probs[te_idx] = p_te
-                    fold_aucs.append(float(roc_auc_score(y_all[te_idx], p_te)))
+                    f_auc = float(roc_auc_score(y_all[te_idx], p_te))
+                    fold_aucs.append(f_auc)
                     far_acc.append(evaluate_far_and_leadtime(df_sub.iloc[tr_idx], p_tr, df_sub.iloc[te_idx], p_te))
+                    print(f"  [{model_name}] [{feat_label} | {ctype}] Fold {fold_i + 1}/{n_folds} | AUROC={f_auc:.4f}", flush=True)
 
                     # Feature importance on fold 0 for Reference-Free HGBDT & ElasticNet
                     if fold_i == 0 and feat_label == "reference_free" and ctype in ("hist_gradient_boosting", "elasticnet_lr"):
@@ -675,12 +682,15 @@ def run_step3(
         gru_fold_aucs = []
         gru_far_acc = []
         for fold_i, (tr_idx, te_idx) in enumerate(folds):
+            print(f"  [{model_name}] [reference_free_seq | causal_gru_gpu] Fold {fold_i + 1}/{n_folds}", flush=True)
             g_mod, g_m, g_s, g_dev = train_gru_model(seq_sub[tr_idx], y_all[tr_idx], seed=seed + fold_i)
             p_tr_g = predict_gru_proba(g_mod, seq_sub[tr_idx], g_m, g_s, g_dev)
             p_te_g = predict_gru_proba(g_mod, seq_sub[te_idx], g_m, g_s, g_dev)
             oof_gru[te_idx] = p_te_g
-            gru_fold_aucs.append(float(roc_auc_score(y_all[te_idx], p_te_g)))
+            g_auc = float(roc_auc_score(y_all[te_idx], p_te_g))
+            gru_fold_aucs.append(g_auc)
             gru_far_acc.append(evaluate_far_and_leadtime(df_sub.iloc[tr_idx], p_tr_g, df_sub.iloc[te_idx], p_te_g))
+            print(f"  [{model_name}] [causal_gru_gpu] Fold {fold_i + 1}/{n_folds} | AUROC={g_auc:.4f}", flush=True)
 
         auc_g, lo_g, hi_g = bootstrap_auc_ci(imgs_all, y_all, oof_gru)
         gru_far_agg = {k: round(float(np.nanmean([d[k] for d in gru_far_acc])), 3) for k in gru_far_acc[0]}
@@ -756,6 +766,7 @@ def run_step3(
         # 3. Full Leave-One-Degradation-Out (LODO) across all ML + baseline
         # ------------------------------------------------------------------
         for held_deg in sorted(df_sub["degradation"].unique()):
+            print(f"  [{model_name}] [LODO] Held-out degradation: {held_deg}", flush=True)
             tr_m = (df_sub["degradation"] != held_deg).to_numpy()
             te_m = (df_sub["degradation"] == held_deg).to_numpy()
             for ctype in ML_CLASSIFIERS:
