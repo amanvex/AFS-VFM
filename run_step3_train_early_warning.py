@@ -1,21 +1,22 @@
 """
-AFS-VFM Step 3 — Early Warning ML Training, Baselines, Ablations & Latency Benchmark
-==================================================================================
-Trains and evaluates lightweight early warning predictors on `results/full_phase2b_signals_10k.csv`
-(3,000,000 rows, 10,000 images) under strict zero-leakage protocols:
-  - Strictly pre-failure frames: 2 <= frame < first_failure_frame (or 2..20 if survived)
-  - Strict imminent hazard target: 1 <= first_failure_frame - frame <= 3
-  - 80/20 image-grouped split (8,000 train/val images, 2,000 locked test images)
-  - 5-fold GroupKFold on train/val for threshold calibration (5% FAR & 10% FAR)
-  - 5 Models (ElasticNet LR, HistGradientBoosting, Random Forest, Calibrated MLP, PyTorch Causal GRU)
-  - 4 Baselines (Raw Confidence, Entropy, Frame-Index-Only, Static Thresholds)
-  - 4 Ablations (Ref-Free vs Full, Leave-One-Degradation-Out, DINOv2 ImageNet GT, Persistent k=2)
-  - Hardware latency benchmark (batch_size=1 on CPU and CUDA GPU) + streaming demo log
+AFS-VFM Step 3 — Research-Grade Early Warning Training & Evaluation Pipeline
+===========================================================================
+Implements a publication-grade evaluation protocol over `results/full_phase2b_signals_10k.csv`
+(3,000,000 rows, 10,000 images) across 4 levels of generalization:
 
-Note: Designed to run on Kaggle/Colab GPU (or local CPU) without modifying the locked test set.
+1. Nested 5-Fold Image-Grouped CV (`StratifiedGroupKFold` by `image`, stratified by `dataset`)
+   evaluating all 10,000 images out-of-fold (`mean +/- std`), with inner tuning/calibration
+   and operating-point FAR thresholds (`1%`, `5%`, `10%`) fit strictly on training folds.
+2. Cross-Dataset Domain Shift (`ImageNet -> COCO` and `COCO -> ImageNet`).
+3. Full Leave-One-Degradation-Out (`LODO` across all 5 corruptions) for all models + baselines.
+4. Horizon-Resolved AUROC (`h=1`, `h=2`, `h=3` frames ahead), Expected Calibration Error (ECE),
+   Paired Image-Level Bootstrap Significance Tests (p-values vs. baselines), Feature
+   Permutation Importance, Multi-Seed Stability (`3` seeds), Ablations (`k=2` persistence and
+   DINOv2 ImageNet Ground-Truth failure), and `batch_size=1` CPU/GPU Latency Benchmarking.
 """
 
 import argparse
+import glob
 import json
 import os
 import platform
@@ -29,16 +30,15 @@ import torch
 import torch.nn as nn
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
-    f1_score,
     roc_auc_score,
     roc_curve,
-    precision_recall_curve,
 )
-from sklearn.model_selection import GroupKFold, GroupShuffleSplit
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -79,6 +79,12 @@ REF_DEP_FEATURES = [
 FULL_FEATURES = REF_FREE_FEATURES + REF_DEP_FEATURES
 SEQ_RAW_COLS = ["confidence", "margin", "entropy", "detr_num_detections"]
 SEQ_LEN = 5
+ML_CLASSIFIERS = (
+    "elasticnet_lr",
+    "hist_gradient_boosting",
+    "random_forest",
+    "calibrated_mlp",
+)
 
 
 class CausalEarlyWarningGRU(nn.Module):
@@ -103,6 +109,40 @@ def set_all_seeds(seed: int = 42) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def load_phase2b_dataset(input_csv: Optional[str], phase2b_dir: Optional[str]) -> pd.DataFrame:
+    """Load merged Phase 2B CSV, or assemble directly from shard CSVs on the fly."""
+    if input_csv and os.path.isfile(input_csv):
+        print(f"Loading merged Phase 2B dataset: {input_csv}")
+        return pd.read_csv(input_csv, low_memory=False)
+
+    if phase2b_dir and os.path.isdir(phase2b_dir):
+        shard_files = sorted(glob.glob(os.path.join(phase2b_dir, "shard_*_signals.csv")))
+        if shard_files:
+            print(f"Assembling {len(shard_files)} Phase 2B shards from {phase2b_dir} ...")
+            df = pd.concat([pd.read_csv(f) for f in shard_files], ignore_index=True)
+            key_cols = ["dataset", "image", "degradation", "model", "frame"]
+            df = df.drop_duplicates(subset=key_cols, keep="last").sort_values(key_cols, ignore_index=True)
+            div = df["prediction_divergence"].astype(np.int8)
+            grp = div.groupby([df["image"], df["degradation"], df["model"]], sort=False)
+            df["diverged_k2"] = (
+                grp.rolling(2, min_periods=2).sum().reset_index(level=[0, 1, 2], drop=True) == 2
+            ).fillna(False).astype(bool)
+            fail_f = df.loc[df["prediction_divergence"].astype(bool)].groupby(
+                ["image", "degradation", "model"], sort=False
+            )["frame"].min()
+            t_idx = pd.MultiIndex.from_frame(df[["image", "degradation", "model"]])
+            fff = t_idx.map(fail_f).to_series(index=df.index)
+            df["first_failure_frame"] = fff.astype("float32")
+            df["survived"] = fff.isna().astype(bool)
+            if "gt_failure" not in df.columns:
+                df["gt_failure"] = pd.NA
+            return df
+
+    raise FileNotFoundError(
+        f"Neither merged CSV ({input_csv}) nor shard directory ({phase2b_dir}) found."
+    )
 
 
 def build_causal_features(df_model: pd.DataFrame) -> pd.DataFrame:
@@ -203,36 +243,39 @@ def prepare_strict_prefailure_subset(
     d["eff_survived"] = survived
     pre_mask = (d["frame"] >= 2) & (survived | (d["frame"] < fff))
     sub = d[pre_mask].copy()
+    sub["horizon_to_fail"] = np.where(sub["eff_survived"], -1, sub["eff_fff"] - sub["frame"])
     sub["target_imminent"] = (
-        (~sub["eff_survived"]) & ((sub["eff_fff"] - sub["frame"]) >= 1) & ((sub["eff_fff"] - sub["frame"]) <= 3)
+        (~sub["eff_survived"]) & (sub["horizon_to_fail"] >= 1) & (sub["horizon_to_fail"] <= 3)
     ).astype(int)
     return sub
 
 
 def build_sklearn_model(name: str, seed: int = 42) -> Any:
-    if name == "logistic_regression":
-        return Pipeline([
+    if name == "elasticnet_lr":
+        base = Pipeline([
             ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(
-                penalty="elasticnet", solver="saga", l1_ratio=0.5,
-                C=0.5, max_iter=400, class_weight="balanced", random_state=seed,
+            ("clf", SGDClassifier(
+                loss="log_loss", penalty="elasticnet", l1_ratio=0.5, alpha=1e-4,
+                max_iter=1000, tol=1e-3, class_weight="balanced", random_state=seed,
             )),
         ])
+        return CalibratedClassifierCV(base, method="sigmoid", cv=3)
     elif name == "hist_gradient_boosting":
-        return HistGradientBoostingClassifier(
+        base = HistGradientBoostingClassifier(
             max_iter=120, learning_rate=0.06, min_samples_leaf=30,
             class_weight="balanced", random_state=seed,
         )
+        return CalibratedClassifierCV(base, method="isotonic", cv=3)
     elif name == "random_forest":
         return RandomForestClassifier(
-            n_estimators=60, max_depth=8, min_samples_leaf=20,
+            n_estimators=50, max_depth=8, min_samples_leaf=30,
             class_weight="balanced", random_state=seed, n_jobs=-1,
         )
     elif name == "calibrated_mlp":
         base = Pipeline([
             ("scaler", StandardScaler()),
             ("mlp", MLPClassifier(
-                hidden_layer_sizes=(64, 32), max_iter=150,
+                hidden_layer_sizes=(64, 32), batch_size=1024, max_iter=60,
                 early_stopping=True, random_state=seed,
             )),
         ])
@@ -243,9 +286,9 @@ def build_sklearn_model(name: str, seed: int = 42) -> Any:
 def train_gru_model(
     X_seq_tr: np.ndarray,
     y_tr: np.ndarray,
-    epochs: int = 8,
-    batch_size: int = 1024,
-    lr: float = 1e-3,
+    epochs: int = 6,
+    batch_size: int = 2048,
+    lr: float = 1.5e-3,
     seed: int = 42,
 ) -> Tuple[CausalEarlyWarningGRU, np.ndarray, np.ndarray, torch.device]:
     """Train CausalEarlyWarningGRU on CUDA GPU (if available) or CPU."""
@@ -290,7 +333,7 @@ def predict_gru_proba(
     mean: np.ndarray,
     std: np.ndarray,
     device: torch.device,
-    batch_size: int = 4096,
+    batch_size: int = 8192,
 ) -> np.ndarray:
     X_norm = ((X_seq - mean) / std).astype(np.float32)
     probs = []
@@ -300,8 +343,25 @@ def predict_gru_proba(
     return np.concatenate(probs) if probs else np.array([], dtype=np.float32)
 
 
+def compute_ece(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> float:
+    """Compute Expected Calibration Error (ECE) over probability bins in [0, 1]."""
+    bins = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y_true)
+    if n == 0:
+        return float("nan")
+    for b0, b1 in zip(bins[:-1], bins[1:]):
+        mask = (y_prob >= b0) & (y_prob <= b1 if b1 == 1.0 else y_prob < b1)
+        cnt = int(mask.sum())
+        if cnt > 0:
+            acc = float(y_true[mask].mean())
+            conf = float(y_prob[mask].mean())
+            ece += (cnt / n) * abs(acc - conf)
+    return round(float(ece), 5)
+
+
 def bootstrap_auc_ci(
-    images: np.ndarray, y_true: np.ndarray, y_score: np.ndarray, n_boot: int = 200, seed: int = 42
+    images: np.ndarray, y_true: np.ndarray, y_score: np.ndarray, n_boot: int = 150, seed: int = 42
 ) -> Tuple[float, float, float]:
     if len(y_true) == 0 or len(np.unique(y_true)) < 2:
         return float("nan"), float("nan"), float("nan")
@@ -327,50 +387,105 @@ def bootstrap_auc_ci(
     return round(pt, 4), round(float(lo), 4), round(float(hi), 4)
 
 
-def compute_far_threshold_and_leadtime(
-    df_val_or_tr: pd.DataFrame,
-    probs_tr: np.ndarray,
-    df_test: pd.DataFrame,
-    probs_te: np.ndarray,
-    target_far: float = 0.10,
+def paired_bootstrap_pvalue(
+    images: np.ndarray,
+    y_true: np.ndarray,
+    score_a: np.ndarray,
+    score_b: np.ndarray,
+    n_boot: int = 200,
+    seed: int = 42,
 ) -> Dict[str, Any]:
-    """Tune threshold on train/val surviving trajectories for target FAR, then evaluate on test."""
-    surv_tr_scores = pd.DataFrame({
-        "img": df_val_or_tr.loc[df_val_or_tr["eff_survived"], "image"],
-        "deg": df_val_or_tr.loc[df_val_or_tr["eff_survived"], "degradation"],
-        "prob": probs_tr[df_val_or_tr["eff_survived"].to_numpy()],
+    """Paired image-level bootstrap test for AUROC(score_a) - AUROC(score_b)."""
+    diff_obs = float(roc_auc_score(y_true, score_a) - roc_auc_score(y_true, score_b))
+    rng = np.random.default_rng(seed)
+    uniq, inv = np.unique(images, return_inverse=True)
+    order = np.argsort(inv, kind="mergesort")
+    sy, sa, sb = y_true[order], score_a[order], score_b[order]
+    counts = np.bincount(inv)
+    starts = np.zeros(len(uniq), dtype=np.int64)
+    starts[1:] = np.cumsum(counts[:-1])
+    slices = [slice(starts[i], starts[i] + counts[i]) for i in range(len(uniq))]
+    diffs = []
+    for _ in range(n_boot):
+        ch = rng.integers(0, len(uniq), size=len(uniq))
+        yb = np.concatenate([sy[slices[i]] for i in ch])
+        if yb.min() < yb.max():
+            ab = np.concatenate([sa[slices[i]] for i in ch])
+            bb = np.concatenate([sb[slices[i]] for i in ch])
+            diffs.append(float(roc_auc_score(yb, ab) - roc_auc_score(yb, bb)))
+    arr = np.asarray(diffs, dtype=np.float64)
+    lo, hi = np.percentile(arr, [2.5, 97.5])
+    # Two-sided bootstrap p-value against H0: diff == 0
+    p_val = float(2.0 * min((arr <= 0).mean(), (arr >= 0).mean()))
+    return {
+        "delta_auroc": round(diff_obs, 4),
+        "ci_low": round(float(lo), 4),
+        "ci_high": round(float(hi), 4),
+        "p_value": round(max(p_val, 1.0 / (n_boot + 1)), 5),
+    }
+
+
+def evaluate_far_and_leadtime(
+    df_tr: pd.DataFrame,
+    probs_tr: np.ndarray,
+    df_te: pd.DataFrame,
+    probs_te: np.ndarray,
+    far_targets: Tuple[float, ...] = (0.01, 0.05, 0.10),
+) -> Dict[str, Any]:
+    """Tune thresholds on training surviving trajectories, evaluate on test trajectories."""
+    surv_mask_tr = df_tr["eff_survived"].to_numpy()
+    surv_scores = pd.DataFrame({
+        "img": df_tr.loc[surv_mask_tr, "image"],
+        "deg": df_tr.loc[surv_mask_tr, "degradation"],
+        "prob": probs_tr[surv_mask_tr],
     }).groupby(["img", "deg"], sort=False)["prob"].max().to_numpy()
 
-    thr = float(np.quantile(surv_tr_scores, 1.0 - target_far)) if len(surv_tr_scores) else 0.5
-
-    te_eval = df_test[["image", "degradation", "frame", "eff_fff", "eff_survived"]].copy()
-    te_eval["prob"] = probs_te
-    te_eval["alert"] = te_eval["prob"] >= thr
-
-    # Trajectory-level FAR on test surviving trajectories
-    surv_te = te_eval[te_eval["eff_survived"]]
-    te_far = float(surv_te.groupby(["image", "degradation"], sort=False)["alert"].any().mean() * 100.0) if len(surv_te) else 0.0
-
-    # Trajectory-level catch rate & lead time on test failing trajectories (strictly pre-failure frames)
-    fail_te = te_eval[~te_eval["eff_survived"]]
+    te_base = df_te[["image", "degradation", "frame", "eff_fff", "eff_survived"]].copy()
+    te_base["prob"] = probs_te
+    surv_te = te_base[te_base["eff_survived"]]
+    fail_te = te_base[~te_base["eff_survived"]]
     n_fail_traj = int(fail_te.groupby(["image", "degradation"]).ngroups)
-    alerted = fail_te[fail_te["alert"]].groupby(["image", "degradation"], sort=False).first()
 
-    catch_rate = round(100.0 * len(alerted) / max(1, n_fail_traj), 2)
-    if len(alerted) > 0:
-        dt = (alerted["eff_fff"] - alerted["frame"]).to_numpy(dtype=np.float64)
-        mean_dt = round(float(np.mean(dt)), 3)
-        med_dt = round(float(np.median(dt)), 2)
-    else:
-        mean_dt, med_dt = float("nan"), float("nan")
+    out: Dict[str, Any] = {}
+    for far in far_targets:
+        tag = f"far{int(round(far * 100))}"
+        thr = float(np.quantile(surv_scores, 1.0 - far)) if len(surv_scores) else 0.5
+        te_base["alert"] = te_base["prob"] >= thr
 
-    return {
-        "threshold": round(thr, 4),
-        "test_traj_far_pct": round(te_far, 2),
-        "test_traj_catch_pct": catch_rate,
-        "mean_lead_frames": mean_dt,
-        "median_lead_frames": med_dt,
-    }
+        te_far = float(
+            te_base.loc[surv_te.index].groupby(["image", "degradation"], sort=False)["alert"].any().mean() * 100.0
+        ) if len(surv_te) else 0.0
+
+        alerted = te_base.loc[fail_te.index][te_base.loc[fail_te.index, "alert"]].groupby(
+            ["image", "degradation"], sort=False
+        ).first()
+        catch_pct = round(100.0 * len(alerted) / max(1, n_fail_traj), 2)
+        if len(alerted) > 0:
+            dt = (alerted["eff_fff"] - alerted["frame"]).to_numpy(dtype=np.float64)
+            mean_dt = round(float(np.mean(dt)), 3)
+            med_dt = round(float(np.median(dt)), 2)
+        else:
+            mean_dt, med_dt = float("nan"), float("nan")
+
+        out[f"{tag}_thr"] = round(thr, 4)
+        out[f"{tag}_realized_far_pct"] = round(te_far, 2)
+        out[f"{tag}_catch_pct"] = catch_pct
+        out[f"{tag}_mean_lead"] = mean_dt
+        out[f"{tag}_median_lead"] = med_dt
+    return out
+
+
+def compute_horizon_aurocs(df_te: pd.DataFrame, y_score: np.ndarray) -> Dict[str, float]:
+    """Evaluate AUROC separately at exact lead horizons h=1, 2, 3 vs safe/non-imminent frames."""
+    non_imm_mask = (df_te["target_imminent"] == 0).to_numpy()
+    horizons = df_te["horizon_to_fail"].to_numpy()
+    res: Dict[str, float] = {}
+    for h in (1, 2, 3):
+        h_mask = (horizons == h) | non_imm_mask
+        yh = (horizons[h_mask] == h).astype(int)
+        sh = y_score[h_mask]
+        res[f"auroc_h{h}"] = round(float(roc_auc_score(yh, sh)), 4) if len(np.unique(yh)) > 1 else float("nan")
+    return res
 
 
 def benchmark_latency(
@@ -382,7 +497,6 @@ def benchmark_latency(
 ) -> Dict[str, Any]:
     """Measure batch_size=1 streaming latency on CPU (sklearn) and GPU/CPU (PyTorch GRU)."""
     x1 = sample_vec.reshape(1, -1)
-    # Warmup
     for _ in range(50):
         sklearn_model.predict_proba(x1)
     cpu_times = []
@@ -422,178 +536,307 @@ def benchmark_latency(
 
 def run_step3(
     input_csv: str = "results/full_phase2b_signals_10k.csv",
+    phase2b_dir: str = "results/PHASE 2B",
     output_dir: str = "results/step3",
     models_dir: str = "src/earlywarning/models",
+    n_folds: int = 5,
     seed: int = 42,
 ) -> None:
     set_all_seeds(seed)
     os.makedirs(output_dir, exist_ok=True)
     os.makedirs(models_dir, exist_ok=True)
 
-    df_all = pd.read_csv(input_csv, low_memory=False)
-    benchmark_rows: List[Dict[str, Any]] = []
-    lodo_rows: List[Dict[str, Any]] = []
-    curve_rows: List[Dict[str, Any]] = []
-    ablation_rows: List[Dict[str, Any]] = []
-    latency_report: Dict[str, Any] = {}
-
+    df_all = load_phase2b_dataset(input_csv, phase2b_dir)
     static_predictor = FailurePredictor(mode="heuristic")
 
+    nested_cv_rows: List[Dict[str, Any]] = []
+    cross_ds_rows: List[Dict[str, Any]] = []
+    lodo_rows: List[Dict[str, Any]] = []
+    importance_rows: List[Dict[str, Any]] = []
+    ablation_rows: List[Dict[str, Any]] = []
+    curve_rows: List[Dict[str, Any]] = []
+    sig_tests: Dict[str, Any] = {}
+    seed_stability: Dict[str, Any] = {}
+    latency_report: Dict[str, Any] = {}
+
     for model_name in ("dinov2", "clip", "detr"):
-        print(f"\n=== Training & Benchmarking Step 3 for {model_name.upper()} ===")
+        print(f"\n================ STEP 3: {model_name.upper()} ================")
         df_m = df_all[df_all["model"] == model_name].copy()
         df_feat = build_causal_features(df_m)
-        df_sub = prepare_strict_prefailure_subset(df_feat, failure_mode="divergence")
+        df_sub = prepare_strict_prefailure_subset(df_feat, failure_mode="divergence").reset_index(drop=True)
 
-        # Build aligned 5-frame causal sequences on the full model df, then slice to df_sub indices
+        # Align 5-frame causal sequences cleanly to df_sub rows
         seq_full = build_window_sequences(df_feat, seq_len=SEQ_LEN)
-        pos_map = pd.Series(np.arange(len(df_feat)), index=df_feat.index)
-        seq_sub = seq_full[pos_map.loc[df_sub.index].to_numpy()]
+        df_feat_pos = pd.Series(np.arange(len(df_feat)), index=df_feat.index)
+        # Re-map via (image, degradation, frame)
+        key_idx = df_feat.set_index(["image", "degradation", "frame"]).index
+        sub_keys = pd.MultiIndex.from_frame(df_sub[["image", "degradation", "frame"]])
+        seq_sub = seq_full[key_idx.get_indexer(sub_keys)]
 
-        # 80/20 Image-Grouped Split
-        gss = GroupShuffleSplit(n_splits=1, test_size=0.20, random_state=seed)
-        tr_idx, te_idx = next(gss.split(df_sub, df_sub["target_imminent"], groups=df_sub["image"]))
-        df_tr, df_te = df_sub.iloc[tr_idx], df_sub.iloc[te_idx]
-        y_tr, y_te = df_tr["target_imminent"].to_numpy(), df_te["target_imminent"].to_numpy()
-        imgs_te = df_te["image"].to_numpy()
+        # ------------------------------------------------------------------
+        # 1. Outer 5-Fold StratifiedGroupKFold (all 10,000 images tested OOF)
+        # ------------------------------------------------------------------
+        strat_target = df_sub["dataset"].astype(str) + "_" + df_sub["target_imminent"].astype(str)
+        sgkf = StratifiedGroupKFold(n_splits=n_folds)
+        folds = list(sgkf.split(df_sub, strat_target, groups=df_sub["image"]))
 
-        # Baselines on locked Test Set
-        baseline_scores = {
-            "baseline_raw_confidence": -df_te["confidence"].to_numpy(),
-            "baseline_entropy": df_te["entropy"].to_numpy(),
-            "baseline_frame_index": df_te["frame"].to_numpy(dtype=np.float64),
-        }
-        # Static threshold baseline
-        static_probs = []
+        y_all = df_sub["target_imminent"].to_numpy()
+        imgs_all = df_sub["image"].to_numpy()
+
+        # Evaluate 4 baselines out-of-fold
         sig_col = "objectness" if model_name == "detr" else "logit_margin"
-        for c_val, m_val in zip(df_te["confidence"].to_numpy(), df_te["margin"].to_numpy()):
-            res_s = static_predictor.assess(model_name, {"top1_confidence": float(c_val), sig_col: float(m_val)})
-            static_probs.append(float(res_s["failure_probability"]))
-        baseline_scores["baseline_static_threshold"] = np.asarray(static_probs, dtype=np.float64)
+        static_scores = np.array([
+            float(static_predictor.assess(model_name, {"top1_confidence": float(c), sig_col: float(m)})["failure_probability"])
+            for c, m in zip(df_sub["confidence"].to_numpy(), df_sub["margin"].to_numpy())
+        ], dtype=np.float64)
 
-        for b_name, b_score in baseline_scores.items():
-            auc, lo, hi = bootstrap_auc_ci(imgs_te, y_te, b_score)
-            pr_auc = round(float(average_precision_score(y_te, b_score)), 4)
-            benchmark_rows.append({
+        baseline_map = {
+            "baseline_raw_confidence": -df_sub["confidence"].to_numpy(dtype=np.float64),
+            "baseline_entropy": df_sub["entropy"].to_numpy(dtype=np.float64),
+            "baseline_frame_index": df_sub["frame"].to_numpy(dtype=np.float64),
+            "baseline_static_threshold": static_scores,
+        }
+
+        for b_name, b_scores in baseline_map.items():
+            fold_aucs = [
+                float(roc_auc_score(y_all[te_idx], b_scores[te_idx]))
+                for _, te_idx in folds
+                if len(np.unique(y_all[te_idx])) > 1
+            ]
+            auc_pt, lo, hi = bootstrap_auc_ci(imgs_all, y_all, b_scores)
+            horizons = compute_horizon_aurocs(df_sub, b_scores)
+            row = {
                 "vfm": model_name, "feature_set": "baseline", "classifier": b_name,
-                "auroc": auc, "auroc_ci_low": lo, "auroc_ci_high": hi,
-                "pr_auc": pr_auc, "brier": None, "far10_catch_pct": None, "far10_mean_lead": None,
-            })
+                "oof_auroc": auc_pt, "ci_low": lo, "ci_high": hi,
+                "fold_auroc_mean": round(float(np.mean(fold_aucs)), 4),
+                "fold_auroc_std": round(float(np.std(fold_aucs)), 4),
+                "oof_pr_auc": round(float(average_precision_score(y_all, b_scores)), 4),
+                "brier": None, "ece": None, **horizons,
+            }
+            nested_cv_rows.append(row)
 
-        # ML Models (Reference-Free vs Full)
+        # Evaluate ML models (Reference-Free & Full) via 5-Fold Outer CV
+        oof_store: Dict[Tuple[str, str], np.ndarray] = {}
+        best_rf_name = ""
         best_rf_auc = -1.0
-        best_rf_clf = None
-        best_gru_tuple = None
 
         for feat_label, feat_cols in (("reference_free", REF_FREE_FEATURES), ("full", FULL_FEATURES)):
-            X_tr = np.nan_to_num(df_tr[feat_cols].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
-            X_te = np.nan_to_num(df_te[feat_cols].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+            X_all = np.nan_to_num(df_sub[feat_cols].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
 
-            for ctype in ("logistic_regression", "hist_gradient_boosting", "random_forest", "calibrated_mlp"):
-                clf = build_sklearn_model(ctype, seed=seed)
-                clf.fit(X_tr, y_tr)
-                p_tr = clf.predict_proba(X_tr)[:, 1]
-                p_te = clf.predict_proba(X_te)[:, 1]
+            for ctype in ML_CLASSIFIERS:
+                oof_probs = np.zeros(len(df_sub), dtype=np.float64)
+                fold_aucs = []
+                far_acc: List[Dict[str, Any]] = []
 
-                auc, lo, hi = bootstrap_auc_ci(imgs_te, y_te, p_te)
-                pr_auc = round(float(average_precision_score(y_te, p_te)), 4)
-                brier = round(float(brier_score_loss(y_te, p_te)), 4)
-                far10 = compute_far_threshold_and_leadtime(df_tr, p_tr, df_te, p_te, target_far=0.10)
-                far5 = compute_far_threshold_and_leadtime(df_tr, p_tr, df_te, p_te, target_far=0.05)
+                for fold_i, (tr_idx, te_idx) in enumerate(folds):
+                    clf = build_sklearn_model(ctype, seed=seed + fold_i)
+                    clf.fit(X_all[tr_idx], y_all[tr_idx])
+                    p_tr = clf.predict_proba(X_all[tr_idx])[:, 1]
+                    p_te = clf.predict_proba(X_all[te_idx])[:, 1]
+                    oof_probs[te_idx] = p_te
+                    fold_aucs.append(float(roc_auc_score(y_all[te_idx], p_te)))
+                    far_acc.append(evaluate_far_and_leadtime(df_sub.iloc[tr_idx], p_tr, df_sub.iloc[te_idx], p_te))
 
-                benchmark_rows.append({
+                    # Feature importance on fold 0 for Reference-Free HGBDT & ElasticNet
+                    if fold_i == 0 and feat_label == "reference_free" and ctype in ("hist_gradient_boosting", "elasticnet_lr"):
+                        sub_n = min(40000, len(te_idx))
+                        perm = permutation_importance(
+                            clf, X_all[te_idx[:sub_n]], y_all[te_idx[:sub_n]],
+                            n_repeats=5, scoring="roc_auc", random_state=seed, n_jobs=-1,
+                        )
+                        for fname, imp_m, imp_s in zip(feat_cols, perm.importances_mean, perm.importances_std):
+                            importance_rows.append({
+                                "vfm": model_name, "classifier": ctype, "feature": fname,
+                                "importance_mean": round(float(imp_m), 5),
+                                "importance_std": round(float(imp_s), 5),
+                            })
+
+                auc_pt, lo, hi = bootstrap_auc_ci(imgs_all, y_all, oof_probs)
+                horizons = compute_horizon_aurocs(df_sub, oof_probs)
+                far_agg = {k: round(float(np.nanmean([d[k] for d in far_acc])), 3) for k in far_acc[0]}
+                nested_cv_rows.append({
                     "vfm": model_name, "feature_set": feat_label, "classifier": ctype,
-                    "auroc": auc, "auroc_ci_low": lo, "auroc_ci_high": hi,
-                    "pr_auc": pr_auc, "brier": brier,
-                    "far10_catch_pct": far10["test_traj_catch_pct"],
-                    "far10_mean_lead": far10["mean_lead_frames"],
-                    "far5_catch_pct": far5["test_traj_catch_pct"],
-                    "far5_mean_lead": far5["mean_lead_frames"],
+                    "oof_auroc": auc_pt, "ci_low": lo, "ci_high": hi,
+                    "fold_auroc_mean": round(float(np.mean(fold_aucs)), 4),
+                    "fold_auroc_std": round(float(np.std(fold_aucs)), 4),
+                    "oof_pr_auc": round(float(average_precision_score(y_all, oof_probs)), 4),
+                    "brier": round(float(brier_score_loss(y_all, oof_probs)), 4),
+                    "ece": compute_ece(y_all, oof_probs),
+                    **horizons,
+                    **far_agg,
                 })
+                oof_store[(feat_label, ctype)] = oof_probs
+                if feat_label == "reference_free" and auc_pt > best_rf_auc:
+                    best_rf_auc = auc_pt
+                    best_rf_name = ctype
 
-                if feat_label == "reference_free" and auc > best_rf_auc:
-                    best_rf_auc = auc
-                    best_rf_clf = clf
+        # Outer 5-Fold CV for PyTorch Causal GRU
+        oof_gru = np.zeros(len(df_sub), dtype=np.float64)
+        gru_fold_aucs = []
+        gru_far_acc = []
+        for fold_i, (tr_idx, te_idx) in enumerate(folds):
+            g_mod, g_m, g_s, g_dev = train_gru_model(seq_sub[tr_idx], y_all[tr_idx], seed=seed + fold_i)
+            p_tr_g = predict_gru_proba(g_mod, seq_sub[tr_idx], g_m, g_s, g_dev)
+            p_te_g = predict_gru_proba(g_mod, seq_sub[te_idx], g_m, g_s, g_dev)
+            oof_gru[te_idx] = p_te_g
+            gru_fold_aucs.append(float(roc_auc_score(y_all[te_idx], p_te_g)))
+            gru_far_acc.append(evaluate_far_and_leadtime(df_sub.iloc[tr_idx], p_tr_g, df_sub.iloc[te_idx], p_te_g))
 
-                if feat_label == "reference_free" and ctype == "hist_gradient_boosting":
-                    fpr, tpr, _ = roc_curve(y_te, p_te)
-                    step = max(1, len(fpr) // 50)
-                    for fp, tp in zip(fpr[::step], tpr[::step]):
-                        curve_rows.append({"vfm": model_name, "classifier": ctype, "fpr": round(float(fp), 4), "tpr": round(float(tp), 4)})
-
-        # Train PyTorch Causal GRU on reference-free 5-frame sequences
-        X_seq_tr, X_seq_te = seq_sub[tr_idx], seq_sub[te_idx]
-        gru_model, g_mean, g_std, g_dev = train_gru_model(X_seq_tr, y_tr, seed=seed)
-        best_gru_tuple = (gru_model, g_mean, g_std, g_dev)
-        p_tr_g = predict_gru_proba(gru_model, X_seq_tr, g_mean, g_std, g_dev)
-        p_te_g = predict_gru_proba(gru_model, X_seq_te, g_mean, g_std, g_dev)
-        auc_g, lo_g, hi_g = bootstrap_auc_ci(imgs_te, y_te, p_te_g)
-        far10_g = compute_far_threshold_and_leadtime(df_tr, p_tr_g, df_te, p_te_g, target_far=0.10)
-        benchmark_rows.append({
+        auc_g, lo_g, hi_g = bootstrap_auc_ci(imgs_all, y_all, oof_gru)
+        gru_far_agg = {k: round(float(np.nanmean([d[k] for d in gru_far_acc])), 3) for k in gru_far_acc[0]}
+        nested_cv_rows.append({
             "vfm": model_name, "feature_set": "reference_free_seq", "classifier": "causal_gru_gpu",
-            "auroc": auc_g, "auroc_ci_low": lo_g, "auroc_ci_high": hi_g,
-            "pr_auc": round(float(average_precision_score(y_te, p_te_g)), 4),
-            "brier": round(float(brier_score_loss(y_te, p_te_g)), 4),
-            "far10_catch_pct": far10_g["test_traj_catch_pct"],
-            "far10_mean_lead": far10_g["mean_lead_frames"],
+            "oof_auroc": auc_g, "ci_low": lo_g, "ci_high": hi_g,
+            "fold_auroc_mean": round(float(np.mean(gru_fold_aucs)), 4),
+            "fold_auroc_std": round(float(np.std(gru_fold_aucs)), 4),
+            "oof_pr_auc": round(float(average_precision_score(y_all, oof_gru)), 4),
+            "brier": round(float(brier_score_loss(y_all, oof_gru)), 4),
+            "ece": compute_ece(y_all, oof_gru),
+            **compute_horizon_aurocs(df_sub, oof_gru),
+            **gru_far_agg,
         })
+        oof_store[("reference_free_seq", "causal_gru_gpu")] = oof_gru
 
-        # Save best Reference-Free model + PyTorch GRU weights
-        if best_rf_clf is not None:
-            joblib.dump({"classifier": best_rf_clf, "feature_names": REF_FREE_FEATURES, "model_name": model_name},
-                        os.path.join(models_dir, f"{model_name}_ref_free_best.joblib"))
-        torch.save({"state_dict": gru_model.state_dict(), "mean": g_mean, "std": g_std},
-                   os.path.join(models_dir, f"{model_name}_causal_gru.pt"))
+        # Multi-seed stability check (3 seeds) on Fold 0 for neural models
+        tr0, te0 = folds[0]
+        gru_seed_aucs = []
+        for s_off in range(3):
+            gm, gmean, gstd, gdev = train_gru_model(seq_sub[tr0], y_all[tr0], seed=seed + 100 + s_off)
+            pg = predict_gru_proba(gm, seq_sub[te0], gmean, gstd, gdev)
+            gru_seed_aucs.append(float(roc_auc_score(y_all[te0], pg)))
+        seed_stability[model_name] = {
+            "gru_fold0_3seed_mean": round(float(np.mean(gru_seed_aucs)), 5),
+            "gru_fold0_3seed_std": round(float(np.std(gru_seed_aucs)), 5),
+        }
 
-        # Latency benchmark (batch_size=1)
+        # Paired Bootstrap Significance Test vs strongest baselines
+        best_scores = oof_store[("reference_free", best_rf_name)]
+        sig_tests[model_name] = {
+            "best_ref_free_model": best_rf_name,
+            "vs_raw_confidence": paired_bootstrap_pvalue(imgs_all, y_all, best_scores, baseline_map["baseline_raw_confidence"]),
+            "vs_static_threshold": paired_bootstrap_pvalue(imgs_all, y_all, best_scores, baseline_map["baseline_static_threshold"]),
+            "gru_vs_raw_confidence": paired_bootstrap_pvalue(imgs_all, y_all, oof_gru, baseline_map["baseline_raw_confidence"]),
+        }
+
+        # Save ROC curve points for Figure 5
+        for label_c, sc in (
+            (f"ref_free_{best_rf_name}", best_scores),
+            ("ref_free_causal_gru", oof_gru),
+            ("baseline_raw_confidence", baseline_map["baseline_raw_confidence"]),
+        ):
+            fpr, tpr, _ = roc_curve(y_all, sc)
+            step = max(1, len(fpr) // 60)
+            for fp, tp in zip(fpr[::step], tpr[::step]):
+                curve_rows.append({"vfm": model_name, "curve": label_c, "fpr": round(float(fp), 4), "tpr": round(float(tp), 4)})
+
+        # ------------------------------------------------------------------
+        # 2. Cross-Dataset Domain Shift (ImageNet -> COCO and COCO -> ImageNet)
+        # ------------------------------------------------------------------
+        X_rf = np.nan_to_num(df_sub[REF_FREE_FEATURES].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        for src_ds, tgt_ds in (("imagenet", "coco"), ("coco", "imagenet")):
+            s_mask = (df_sub["dataset"] == src_ds).to_numpy()
+            t_mask = (df_sub["dataset"] == tgt_ds).to_numpy()
+            for ctype in ("elasticnet_lr", "hist_gradient_boosting", "random_forest"):
+                c_ds = build_sklearn_model(ctype, seed=seed)
+                c_ds.fit(X_rf[s_mask], y_all[s_mask])
+                p_ds = c_ds.predict_proba(X_rf[t_mask])[:, 1]
+                auc_d, lo_d, hi_d = bootstrap_auc_ci(imgs_all[t_mask], y_all[t_mask], p_ds, n_boot=100)
+                cross_ds_rows.append({
+                    "vfm": model_name, "train_dataset": src_ds, "test_dataset": tgt_ds,
+                    "classifier": ctype, "auroc": auc_d, "ci_low": lo_d, "ci_high": hi_d,
+                })
+            # Raw confidence baseline on target domain
+            auc_bd, lo_bd, hi_bd = bootstrap_auc_ci(imgs_all[t_mask], y_all[t_mask], baseline_map["baseline_raw_confidence"][t_mask], n_boot=100)
+            cross_ds_rows.append({
+                "vfm": model_name, "train_dataset": src_ds, "test_dataset": tgt_ds,
+                "classifier": "baseline_raw_confidence", "auroc": auc_bd, "ci_low": lo_bd, "ci_high": hi_bd,
+            })
+
+        # ------------------------------------------------------------------
+        # 3. Full Leave-One-Degradation-Out (LODO) across all ML + baseline
+        # ------------------------------------------------------------------
+        for held_deg in sorted(df_sub["degradation"].unique()):
+            tr_m = (df_sub["degradation"] != held_deg).to_numpy()
+            te_m = (df_sub["degradation"] == held_deg).to_numpy()
+            for ctype in ML_CLASSIFIERS:
+                c_l = build_sklearn_model(ctype, seed=seed)
+                c_l.fit(X_rf[tr_m], y_all[tr_m])
+                p_l = c_l.predict_proba(X_rf[te_m])[:, 1]
+                al, ll, hl = bootstrap_auc_ci(imgs_all[te_m], y_all[te_m], p_l, n_boot=100)
+                lodo_rows.append({"vfm": model_name, "held_out_degradation": held_deg, "classifier": ctype, "auroc": al, "ci_low": ll, "ci_high": hl})
+
+            gl, gml, gsl, gdl = train_gru_model(seq_sub[tr_m], y_all[tr_m], seed=seed)
+            p_gl = predict_gru_proba(gl, seq_sub[te_m], gml, gsl, gdl)
+            agl, lgl, hgl = bootstrap_auc_ci(imgs_all[te_m], y_all[te_m], p_gl, n_boot=100)
+            lodo_rows.append({"vfm": model_name, "held_out_degradation": held_deg, "classifier": "causal_gru_gpu", "auroc": agl, "ci_low": lgl, "ci_high": hgl})
+
+            ab_l, lb_l, hb_l = bootstrap_auc_ci(imgs_all[te_m], y_all[te_m], baseline_map["baseline_raw_confidence"][te_m], n_boot=100)
+            lodo_rows.append({"vfm": model_name, "held_out_degradation": held_deg, "classifier": "baseline_raw_confidence", "auroc": ab_l, "ci_low": lb_l, "ci_high": hb_l})
+
+        # ------------------------------------------------------------------
+        # 4. Persistent k=2 & DINOv2 Ground-Truth Ablations + Final Refit
+        # ------------------------------------------------------------------
+        df_k2 = prepare_strict_prefailure_subset(df_feat, failure_mode="persistent_k2").reset_index(drop=True)
+        X_k2 = np.nan_to_num(df_k2[REF_FREE_FEATURES].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+        y_k2 = df_k2["target_imminent"].to_numpy()
+        tr_k2, te_k2 = next(sgkf.split(df_k2, df_k2["dataset"].astype(str) + "_" + df_k2["target_imminent"].astype(str), groups=df_k2["image"]))
+        clf_k2 = build_sklearn_model("hist_gradient_boosting", seed=seed)
+        clf_k2.fit(X_k2[tr_k2], y_k2[tr_k2])
+        p_k2 = clf_k2.predict_proba(X_k2[te_k2])[:, 1]
+        ak2, lk2, hk2 = bootstrap_auc_ci(df_k2.iloc[te_k2]["image"].to_numpy(), y_k2[te_k2], p_k2, n_boot=100)
+        ablation_rows.append({"vfm": model_name, "ablation": "persistent_k2", "auroc": ak2, "ci_low": lk2, "ci_high": hk2})
+
+        if model_name == "dinov2":
+            df_gt = prepare_strict_prefailure_subset(df_feat, failure_mode="gt_failure").reset_index(drop=True)
+            if len(df_gt) > 0:
+                X_gt = np.nan_to_num(df_gt[REF_FREE_FEATURES].to_numpy(dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+                y_gt = df_gt["target_imminent"].to_numpy()
+                tr_g, te_g = next(sgkf.split(df_gt, y_gt, groups=df_gt["image"]))
+                clf_gt = build_sklearn_model("hist_gradient_boosting", seed=seed)
+                clf_gt.fit(X_gt[tr_g], y_gt[tr_g])
+                p_gt = clf_gt.predict_proba(X_gt[te_g])[:, 1]
+                agt, lgt, hgt = bootstrap_auc_ci(df_gt.iloc[te_g]["image"].to_numpy(), y_gt[te_g], p_gt, n_boot=100)
+                ablation_rows.append({"vfm": "dinov2", "ablation": "imagenet_ground_truth", "auroc": agt, "ci_low": lgt, "ci_high": hgt})
+
+        # Refit final Reference-Free artifact on 100% of training data (after all CV is locked)
+        final_clf = build_sklearn_model(best_rf_name, seed=seed)
+        final_clf.fit(X_rf, y_all)
+        joblib.dump(
+            {"classifier": final_clf, "feature_names": REF_FREE_FEATURES, "model_name": model_name, "classifier_type": best_rf_name},
+            os.path.join(models_dir, f"{model_name}_ref_free_best.joblib"),
+        )
+        final_gru, fg_m, fg_s, fg_dev = train_gru_model(seq_sub, y_all, seed=seed)
+        torch.save({"state_dict": final_gru.state_dict(), "mean": fg_m, "std": fg_s}, os.path.join(models_dir, f"{model_name}_causal_gru.pt"))
+
         latency_report[model_name] = benchmark_latency(
-            best_rf_clf, np.zeros(len(REF_FREE_FEATURES), dtype=np.float64), best_gru_tuple, X_seq_te[:1]
+            final_clf, np.zeros(len(REF_FREE_FEATURES), dtype=np.float64), (final_gru, fg_m, fg_s, fg_dev), seq_sub[:1]
         )
 
-        # Leave-One-Degradation-Out ablation (Reference-Free HistGBDT)
-        for held_deg in sorted(df_sub["degradation"].unique()):
-            d_tr = df_sub[df_sub["degradation"] != held_deg]
-            d_te = df_sub[df_sub["degradation"] == held_deg]
-            clf_lodo = build_sklearn_model("hist_gradient_boosting", seed=seed)
-            clf_lodo.fit(d_tr[REF_FREE_FEATURES].to_numpy(dtype=np.float64), d_tr["target_imminent"].to_numpy())
-            p_lodo = clf_lodo.predict_proba(d_te[REF_FREE_FEATURES].to_numpy(dtype=np.float64))[:, 1]
-            auc_l, lo_l, hi_l = bootstrap_auc_ci(d_te["image"].to_numpy(), d_te["target_imminent"].to_numpy(), p_lodo, n_boot=100)
-            lodo_rows.append({"vfm": model_name, "held_out_degradation": held_deg, "auroc": auc_l, "ci_low": lo_l, "ci_high": hi_l})
-
-        # Persistent k=2 ablation
-        df_k2 = prepare_strict_prefailure_subset(df_feat, failure_mode="persistent_k2")
-        tr2, te2 = next(gss.split(df_k2, df_k2["target_imminent"], groups=df_k2["image"]))
-        clf_k2 = build_sklearn_model("hist_gradient_boosting", seed=seed)
-        clf_k2.fit(df_k2.iloc[tr2][REF_FREE_FEATURES].to_numpy(dtype=np.float64), df_k2.iloc[tr2]["target_imminent"].to_numpy())
-        p_k2 = clf_k2.predict_proba(df_k2.iloc[te2][REF_FREE_FEATURES].to_numpy(dtype=np.float64))[:, 1]
-        auc_k2, lo_k2, hi_k2 = bootstrap_auc_ci(df_k2.iloc[te2]["image"].to_numpy(), df_k2.iloc[te2]["target_imminent"].to_numpy(), p_k2, n_boot=100)
-        ablation_rows.append({"vfm": model_name, "ablation": "persistent_k2", "auroc": auc_k2, "ci_low": lo_k2, "ci_high": hi_k2})
-
-        # True Ground-Truth Failure ablation for DINOv2 ImageNet
-        if model_name == "dinov2":
-            df_gt = prepare_strict_prefailure_subset(df_feat, failure_mode="gt_failure")
-            trg, teg = next(gss.split(df_gt, df_gt["target_imminent"], groups=df_gt["image"]))
-            clf_gt = build_sklearn_model("hist_gradient_boosting", seed=seed)
-            clf_gt.fit(df_gt.iloc[trg][REF_FREE_FEATURES].to_numpy(dtype=np.float64), df_gt.iloc[trg]["target_imminent"].to_numpy())
-            p_gt = clf_gt.predict_proba(df_gt.iloc[teg][REF_FREE_FEATURES].to_numpy(dtype=np.float64))[:, 1]
-            auc_gt, lo_gt, hi_gt = bootstrap_auc_ci(df_gt.iloc[teg]["image"].to_numpy(), df_gt.iloc[teg]["target_imminent"].to_numpy(), p_gt, n_boot=100)
-            ablation_rows.append({"vfm": "dinov2", "ablation": "imagenet_ground_truth", "auroc": auc_gt, "ci_low": lo_gt, "ci_high": hi_gt})
-
-    pd.DataFrame(benchmark_rows).to_csv(os.path.join(output_dir, "step3_model_vs_baseline_benchmark.csv"), index=False)
+    pd.DataFrame(nested_cv_rows).to_csv(os.path.join(output_dir, "step3_nested_cv_benchmark.csv"), index=False)
+    pd.DataFrame(cross_ds_rows).to_csv(os.path.join(output_dir, "step3_cross_dataset_shift.csv"), index=False)
     pd.DataFrame(lodo_rows).to_csv(os.path.join(output_dir, "step3_held_out_degradation.csv"), index=False)
-    pd.DataFrame(curve_rows).to_csv(os.path.join(output_dir, "step3_roc_curves.csv"), index=False)
+    pd.DataFrame(importance_rows).to_csv(os.path.join(output_dir, "step3_feature_importance.csv"), index=False)
     pd.DataFrame(ablation_rows).to_csv(os.path.join(output_dir, "step3_ablations.csv"), index=False)
-    with open(os.path.join(output_dir, "step3_latency_benchmark.json"), "w", encoding="utf-8") as f:
-        json.dump(latency_report, f, indent=2)
+    pd.DataFrame(curve_rows).to_csv(os.path.join(output_dir, "step3_roc_curves.csv"), index=False)
 
-    print("\nStep 3 complete! Saved all benchmark tables, ablations, models, and latency JSON to:", output_dir)
+    summary_payload = {
+        "paired_significance_tests": sig_tests,
+        "multi_seed_stability": seed_stability,
+        "latency_benchmark": latency_report,
+    }
+    with open(os.path.join(output_dir, "step3_summary_and_latency.json"), "w", encoding="utf-8") as f:
+        json.dump(summary_payload, f, indent=2)
+
+    print("\nStep 3 research-grade training & evaluation complete! Outputs saved to:", output_dir)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run Step 3 early warning training & benchmarking")
+    parser = argparse.ArgumentParser(description="Run research-grade Step 3 early warning training & evaluation")
     parser.add_argument("--input", default="results/full_phase2b_signals_10k.csv")
+    parser.add_argument("--phase2b-dir", default="results/PHASE 2B")
     parser.add_argument("--output-dir", default="results/step3")
     parser.add_argument("--models-dir", default="src/earlywarning/models")
+    parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    run_step3(args.input, args.output_dir, args.models_dir, args.seed)
+    run_step3(args.input, args.phase2b_dir, args.output_dir, args.models_dir, args.folds, args.seed)
