@@ -89,6 +89,8 @@ def sample_eval_manifest(
 
 def resolve_model_artifact(filename: str, models_dir: str) -> str:
     """Locate a trained predictor artifact in models_dir or /kaggle/input."""
+    if not filename or not isinstance(filename, str) or not filename.strip():
+        raise ValueError(f"filename must be a non-empty string, got {filename!r}")
     direct = os.path.join(models_dir, filename)
     if os.path.isfile(direct):
         return direct
