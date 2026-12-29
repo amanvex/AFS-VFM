@@ -77,6 +77,10 @@ def sample_eval_manifest(
                         rows.append({"image": fname, "dataset": ds})
         df = pd.DataFrame(rows)
 
+    if df.empty or "dataset" not in df.columns:
+        raise FileNotFoundError(
+            f"No evaluation images found in '{coco_dir}' or '{imagenet_dir}' and manifest '{manifest_path}' is missing."
+        )
     per_ds = max(1, num_images // 2)
     coco_sub = df[df["dataset"] == "coco"].sample(n=min(per_ds, (df["dataset"] == "coco").sum()), random_state=seed)
     img_sub = df[df["dataset"] == "imagenet"].sample(n=min(per_ds, (df["dataset"] == "imagenet").sum()), random_state=seed)
