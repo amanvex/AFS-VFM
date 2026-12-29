@@ -105,6 +105,8 @@ class CausalEarlyWarningGRU(nn.Module):
 
 
 def set_all_seeds(seed: int = 42) -> None:
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError(f"seed must be a non-negative integer, got {seed!r}")
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
