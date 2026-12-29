@@ -206,6 +206,8 @@ def build_causal_features(df_model: pd.DataFrame) -> pd.DataFrame:
 
 def build_window_sequences(df_model: pd.DataFrame, seq_len: int = SEQ_LEN) -> np.ndarray:
     """Build causal (N, seq_len, 4) sliding windows of raw reference-free signals."""
+    if isinstance(seq_len, bool) or not isinstance(seq_len, int) or seq_len < 1:
+        raise ValueError(f"seq_len must be an integer >= 1, got {seq_len!r}")
     vals = df_model[SEQ_RAW_COLS].to_numpy(dtype=np.float32)
     frames = df_model["frame"].to_numpy(dtype=np.int32)
     n = len(df_model)
