@@ -149,6 +149,8 @@ def load_phase2b_dataset(input_csv: Optional[str], phase2b_dir: Optional[str]) -
 
 def build_causal_features(df_model: pd.DataFrame) -> pd.DataFrame:
     """Compute strictly causal temporal features within each (image, degradation) trajectory."""
+    if df_model is None or df_model.empty:
+        raise ValueError("Input DataFrame for build_causal_features cannot be None or empty")
     data = df_model.sort_values(["image", "degradation", "frame"]).copy()
 
     conf = pd.to_numeric(data["ref_free_top1_confidence"], errors="coerce").fillna(0.5).clip(0.0, 1.0)
