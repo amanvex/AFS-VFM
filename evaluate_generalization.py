@@ -111,9 +111,13 @@ def load_trained_predictors(
     gru_path = resolve_model_artifact(f"{source_vfm}_causal_gru.pt", models_dir)
 
     bundle = joblib.load(sklearn_path)
+    if not isinstance(bundle, dict) or "classifier" not in bundle:
+        raise ValueError(f"Invalid sklearn predictor bundle schema in {sklearn_path}")
     clf = bundle["classifier"]
 
     ckpt = torch.load(gru_path, map_location=device, weights_only=False)
+    if not isinstance(ckpt, dict) or not {"mean", "std", "state_dict"}.issubset(ckpt.keys()):
+        raise ValueError(f"Invalid GRU checkpoint schema in {gru_path}")
     gru_model = CausalEarlyWarningGRU(input_dim=len(ckpt["mean"].ravel()), hidden_dim=32).to(device)
     gru_model.load_state_dict(ckpt["state_dict"])
     gru_model.eval()
