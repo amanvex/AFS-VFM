@@ -132,6 +132,10 @@ def extract_trajectories_for_model(
     configs: List[Tuple[str, str, Dict[str, Any]]],
 ) -> pd.DataFrame:
     """Run GPU inference and extract reference-free signals across given degradation configs."""
+    if manifest_df is None or manifest_df.empty:
+        raise ValueError("manifest_df cannot be None or empty")
+    if not configs:
+        raise ValueError("configs cannot be empty")
     loader = VisionModelLoader()
     model_obj, proc_obj = loader.load_model(target_model)
     if "dinov2" in target_model and hasattr(model_obj, "set_attn_implementation"):
