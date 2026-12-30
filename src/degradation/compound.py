@@ -118,7 +118,10 @@ class CompoundDegradation:
                     raise ValueError(f"Component dict must contain a non-empty 'type' key: {item}")
                 comp = copy.deepcopy(item)
                 comp["type"] = str(comp["type"]).lower().strip()
-                comp["params"] = comp.get("params") if isinstance(comp.get("params"), dict) else {}
+                raw_params = comp.get("params")
+                if raw_params is not None and not isinstance(raw_params, dict):
+                    raise TypeError(f"Component 'params' must be a dict or None, got {type(raw_params).__name__}")
+                comp["params"] = raw_params if raw_params is not None else {}
                 try:
                     w = float(comp.get("weight", 1.0))
                 except (ValueError, TypeError):
