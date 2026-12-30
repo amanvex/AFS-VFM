@@ -227,7 +227,10 @@ def run_step2_analysis(
             traj_base["s_fail"] = np.round((traj_base["t_fail"] - 1.0) * (100.0 / 19.0))
             joined = traj_base.join(first_trig, how="left")
 
+            available_degs = set(joined.index.get_level_values("degradation")) if len(joined) else set()
             for deg in ["ALL"] + sorted(m_df["degradation"].unique().tolist()):
+                if deg != "ALL" and deg not in available_degs:
+                    continue
                 sub_j = joined if deg == "ALL" else joined.xs(deg, level="degradation")
                 n_fail_traj = int(len(sub_j))
                 valid_j = sub_j.dropna(subset=["t_signal"])
