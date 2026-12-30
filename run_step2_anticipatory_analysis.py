@@ -83,10 +83,14 @@ def _bootstrap_mean_ci(
     seed: int = 42,
 ) -> Tuple[float, float, float]:
     """Compute mean and 95% CI by resampling unique image IDs."""
-    if len(values) == 0:
+    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 1:
+        raise ValueError(f"n_boot must be an integer >= 1, got {n_boot!r}")
+    vals = np.asarray(values, dtype=np.float64)
+    finite_mask = np.isfinite(vals)
+    if not finite_mask.any():
         return float("nan"), float("nan"), float("nan")
     # Average per image first so each image has equal weight, then bootstrap images
-    df_tmp = pd.DataFrame({"img": image_ids, "val": values})
+    df_tmp = pd.DataFrame({"img": np.asarray(image_ids)[finite_mask], "val": vals[finite_mask]})
     img_means = df_tmp.groupby("img", sort=False)["val"].mean().to_numpy(dtype=np.float64)
     point = float(np.mean(img_means))
     rng = np.random.default_rng(seed)
