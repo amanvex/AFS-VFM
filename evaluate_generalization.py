@@ -226,11 +226,15 @@ def score_zero_shot(
     group_col: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Score extracted trajectories zero-shot using saved reference-free predictors."""
+    if df_raw is None or df_raw.empty:
+        return []
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     clf, (gru_model, g_mean, g_std, g_dev) = load_trained_predictors(source_vfm, models_dir, device)
 
     df_feat = build_causal_features(df_raw)
     df_sub = prepare_strict_prefailure_subset(df_feat, failure_mode="divergence").reset_index(drop=True)
+    if df_sub.empty:
+        return []
 
     seq_full = build_window_sequences(df_feat, seq_len=SEQ_LEN)
     key_idx = df_feat.set_index(["image", "degradation", "frame"]).index
