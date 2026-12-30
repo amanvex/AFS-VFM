@@ -151,8 +151,13 @@ def extract_trajectories_for_model(
 
     for idx, (_, img_row) in enumerate(manifest_df.iterrows(), start=1):
         img_name = img_row["image"]
-        dataset = img_row["dataset"]
-        base_dir = coco_dir if dataset == "coco" else imagenet_dir
+        dataset = str(img_row["dataset"] or "").strip().lower()
+        if dataset == "coco":
+            base_dir = coco_dir
+        elif dataset == "imagenet":
+            base_dir = imagenet_dir
+        else:
+            raise ValueError(f"Unsupported dataset '{img_row['dataset']}'. Expected 'coco' or 'imagenet'.")
         img_path = os.path.join(base_dir, img_name)
         if not os.path.isfile(img_path):
             raise FileNotFoundError(f"Image not found: {img_path}")
