@@ -118,6 +118,12 @@ class AdversarialAttacker:
             arr = np.array(image.convert("RGB"))
         else:
             arr = np.asarray(image, dtype=np.uint8)
+        if arr.ndim == 2:
+            arr = np.stack([arr, arr, arr], axis=-1)
+        elif arr.ndim == 3 and arr.shape[2] == 4:
+            arr = arr[:, :, :3]
+        elif arr.ndim != 3 or arr.shape[2] != 3:
+            raise ValueError(f"Expected 2D grayscale or 3D RGB/RGBA image, got shape {arr.shape}")
 
         orig_shape = (arr.shape[0], arr.shape[1])
         tensor = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).float() / 255.0
