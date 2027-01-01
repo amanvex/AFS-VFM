@@ -58,11 +58,15 @@ class AdversarialAttacker:
 
     DEFAULT_MAX_EPS: float = 16.0 / 255.0  # ~0.0627 in [0, 1] scale
 
-    def __init__(self, device: Optional[torch.device] = None) -> None:
+    def __init__(self, device: Optional[Union[str, torch.device]] = None) -> None:
         if device is None:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        else:
+        elif isinstance(device, torch.device):
             self.device = device
+        elif isinstance(device, str):
+            self.device = torch.device(device.strip()) if device.strip() else torch.device("cpu")
+        else:
+            raise TypeError(f"device must be None, str, or torch.device, got {type(device).__name__}")
 
     # ── Internal Feature Extraction ─────────────────────────────────────
 
