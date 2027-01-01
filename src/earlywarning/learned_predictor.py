@@ -137,7 +137,7 @@ class LearnedFailurePredictor:
             rec = "Model operating within certified nominal reliability bounds."
 
         # Identify signals that are contributing to degradation
-        signal_details = {name: float(feat_vec[i]) for i, name in enumerate(self.feature_names)}
+        signal_details = {name: float(val) for name, val in zip(self.feature_names, feat_vec)}
         triggering = []
         if signal_details.get("confidence", 1.0) < 0.6:
             triggering.append("confidence_drop")
