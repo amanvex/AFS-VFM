@@ -128,6 +128,8 @@ class ImageNet1KZeroShotEvaluator:
         logit_bias: Optional[Union[float, torch.Tensor]] = None,
         device: Optional[torch.device] = None,
     ) -> None:
+        if not model_type or not isinstance(model_type, str) or not model_type.strip():
+            raise ValueError(f"model_type must be a non-empty string, got {model_type!r}")
         self.model_type = model_type.lower().strip()
         self.class_names = list(class_names)
         if not self.class_names:
