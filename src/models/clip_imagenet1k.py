@@ -167,10 +167,16 @@ class ImageNet1KZeroShotEvaluator:
         else:
             self.logit_bias = 0.0 if "siglip" in self.model_type else None
 
-    def to(self, device: torch.device) -> "ImageNet1KZeroShotEvaluator":
+    def to(self, device: Union[str, torch.device]) -> "ImageNet1KZeroShotEvaluator":
         """Move evaluator tensors to specified device."""
         if device is None:
             raise ValueError("device cannot be None")
+        if isinstance(device, str):
+            if not device.strip():
+                raise ValueError("device string cannot be empty")
+            device = torch.device(device.strip())
+        elif not isinstance(device, torch.device):
+            raise TypeError(f"device must be str or torch.device, got {type(device).__name__}")
         self.device = device
         self.text_features = self.text_features.to(device)
         return self
