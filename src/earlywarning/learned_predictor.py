@@ -123,6 +123,8 @@ class LearnedFailurePredictor:
                 signal_details: dict of feature values
                 recommendation: safety guidance string
         """
+        if signals is not None and not isinstance(signals, dict):
+            raise TypeError(f"signals must be a dict or None, got {type(signals).__name__}")
         feat_vec = self.extractor.update(signals, model_type=model_type)
         prob = self.predict_proba(feat_vec)
 
