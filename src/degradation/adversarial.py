@@ -130,8 +130,15 @@ class AdversarialAttacker:
         return tensor.to(self.device), orig_shape
 
     def _tensor_to_image(self, tensor: torch.Tensor, target_shape: Optional[Tuple[int, int]] = None) -> np.ndarray:
-        """Convert (1, 3, H, W) float tensor in [0.0, 1.0] back to (H, W, 3) uint8 NumPy array."""
-        arr = tensor.squeeze(0).detach().permute(1, 2, 0).cpu().numpy()
+        """Convert (1, 3, H, W) or (3, H, W) float tensor in [0.0, 1.0] back to (H, W, 3) uint8 NumPy array."""
+        if tensor is None:
+            raise ValueError("Input tensor cannot be None")
+        t = tensor.detach()
+        if t.ndim == 4:
+            t = t.squeeze(0)
+        if t.ndim != 3:
+            raise ValueError(f"Expected 3D (C, H, W) or 4D (1, C, H, W) tensor, got shape {tuple(tensor.shape)}")
+        arr = t.permute(1, 2, 0).cpu().numpy()
         arr = np.clip(arr * 255.0, 0.0, 255.0).astype(np.uint8)
 
         if target_shape is not None and (arr.shape[0], arr.shape[1]) != target_shape:
