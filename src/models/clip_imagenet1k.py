@@ -142,6 +142,10 @@ class ImageNet1KZeroShotEvaluator:
         # Ensure text features are float tensor on target device and L2 normalized
         if not isinstance(text_features, torch.Tensor):
             text_features = torch.tensor(text_features, dtype=torch.float32)
+        if text_features.ndim != 2 or text_features.shape[0] != self.num_classes:
+            raise ValueError(
+                f"text_features must have shape ({self.num_classes}, embed_dim), got {tuple(text_features.shape)}"
+            )
         self.text_features = F.normalize(text_features.to(self.device, dtype=torch.float32), p=2, dim=-1)
 
         # Scale factor
