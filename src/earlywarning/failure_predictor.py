@@ -258,6 +258,8 @@ class FailurePredictor:
         """
         if signal_history is None:
             signal_history = []
+        elif not isinstance(signal_history, (list, tuple)):
+            raise TypeError(f"signal_history must be a list or tuple, got {type(signal_history).__name__}")
 
         normalized_model = str(model_name or "").lower().strip()
         if self.mode in ("learned", "hybrid"):
