@@ -162,6 +162,8 @@ class ImageNet1KZeroShotEvaluator:
                 self.logit_bias = float(logit_bias.detach().cpu().item())
             else:
                 self.logit_bias = float(logit_bias)
+            if not np.isfinite(self.logit_bias):
+                raise ValueError(f"logit_bias must be finite, got {self.logit_bias}")
         else:
             self.logit_bias = 0.0 if "siglip" in self.model_type else None
 
